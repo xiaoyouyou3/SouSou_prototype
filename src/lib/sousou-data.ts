@@ -18,6 +18,7 @@ import {
   Castle,
   Clock3,
   Clock,
+  Bot,
 } from 'lucide-react';
 
 export type Option = {
@@ -51,4 +52,9 @@ export const genres: Option[] = [
 export const durations: Option[] = [
     { value: '15-30', label: '15秒～30秒', Icon: Clock3 },
     { value: '30-60', label: '30秒～1分', Icon: Clock },
+];
+
+export const generatorTypes: Option[] = [
+  { value: 'standard', label: '楽譜生成AI', Icon: BrainCircuit },
+  { value: 'beethoven', label: 'ベートーベンAI', Icon: Bot },
 ];

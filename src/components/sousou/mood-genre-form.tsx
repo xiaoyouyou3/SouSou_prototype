@@ -8,11 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { moods, genres, durations } from '@/lib/sousou-data';
-import { WandSparkles, BrainCircuit, Bot } from 'lucide-react';
+import { moods, genres, durations, generatorTypes } from '@/lib/sousou-data';
+import { WandSparkles } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-
 
 export type GenerateSheetMusicInput = {
   mood: string;
@@ -78,42 +76,6 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="generatorType"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>AIモデルを選択</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                    >
-                      <FormItem>
-                        <FormControl>
-                          <RadioGroupItem value="standard" id="standard-ai" className="sr-only" />
-                        </FormControl>
-                        <FormLabel htmlFor="standard-ai" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer">
-                          <BrainCircuit className="mb-3 h-6 w-6" />
-                          楽譜生成AI
-                        </FormLabel>
-                      </FormItem>
-                       <FormItem>
-                        <FormControl>
-                          <RadioGroupItem value="beethoven" id="beethoven-ai" className="sr-only"/>
-                        </FormControl>
-                        <FormLabel htmlFor="beethoven-ai" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer">
-                          <Bot className="mb-3 h-6 w-6" />
-                          ベートーベンAI
-                        </FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <FormField
                 control={form.control}
@@ -169,36 +131,61 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
+               <FormField
+                control={form.control}
+                name="generatorType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>AIモデル</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="AIモデルを選択" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {generatorTypes.map(({ value, label, Icon }) => (
+                          <SelectItem key={value} value={value}>
+                            <div className="flex items-center gap-2">
+                              <Icon className="h-4 w-4 text-muted-foreground" />
+                              <span>{label}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="duration"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>再生時間</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="再生時間を選択" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {durations.map(({ value, label, Icon }) => (
+                          <SelectItem key={value} value={value}>
+                            <div className="flex items-center gap-2">
+                              <Icon className="h-4 w-4 text-muted-foreground" />
+                              <span>{label}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-             <FormField
-              control={form.control}
-              name="duration"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>再生時間</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                    >
-                      {durations.map(({ value, label, Icon }) => (
-                        <FormItem key={value}>
-                          <FormControl>
-                            <RadioGroupItem value={value} id={value} className="sr-only" />
-                          </FormControl>
-                          <FormLabel htmlFor={value} className="flex items-center justify-center gap-2 rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer">
-                            <Icon className="h-5 w-5" />
-                            {label}
-                          </FormLabel>
-                        </FormItem>
-                      ))}
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <FormField
               control={form.control}
               name="feeling"
