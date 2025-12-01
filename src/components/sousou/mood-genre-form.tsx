@@ -150,7 +150,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="音楽のスタイルを選択" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {genres.map(({ value, label, Icon }) => (
@@ -204,7 +204,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="再生時間を選択" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {durations.map(({ value, label, Icon }) => (
