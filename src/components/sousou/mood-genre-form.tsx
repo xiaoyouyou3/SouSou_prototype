@@ -94,7 +94,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                         <FormControl>
                           <RadioGroupItem value="standard" id="standard-ai" className="sr-only" />
                         </FormControl>
-                        <FormLabel htmlFor="standard-ai" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                        <FormLabel htmlFor="standard-ai" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer">
                           <BrainCircuit className="mb-3 h-6 w-6" />
                           楽譜生成AI
                         </FormLabel>
@@ -103,7 +103,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                         <FormControl>
                           <RadioGroupItem value="beethoven" id="beethoven-ai" className="sr-only"/>
                         </FormControl>
-                        <FormLabel htmlFor="beethoven-ai" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
+                        <FormLabel htmlFor="beethoven-ai" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer">
                           <Bot className="mb-3 h-6 w-6" />
                           ベートーベンAI
                         </FormLabel>
@@ -180,15 +180,15 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                     <RadioGroup
                       onValueChange={field.onChange}
                       defaultValue={field.value}
-                      className="flex flex-col space-y-1"
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                     >
                       {durations.map(({ value, label, Icon }) => (
-                        <FormItem key={value} className="flex items-center space-x-3 space-y-0">
+                        <FormItem key={value}>
                           <FormControl>
-                            <RadioGroupItem value={value} />
+                            <RadioGroupItem value={value} id={value} className="sr-only" />
                           </FormControl>
-                          <FormLabel className="font-normal flex items-center gap-2">
-                            <Icon className="h-4 w-4 text-muted-foreground" />
+                          <FormLabel htmlFor={value} className="flex items-center justify-center gap-2 rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer">
+                            <Icon className="h-5 w-5" />
                             {label}
                           </FormLabel>
                         </FormItem>
@@ -204,13 +204,10 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
               name="feeling"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    今の気持ち (オプション)
-                    <span className="ml-2 text-xs text-muted-foreground">AIがより気持ちに寄り添った曲を生成します。</span>
-                  </FormLabel>
+                  <FormLabel>今の気持ち（オプション）</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="例：新しいプロジェクトが成功して、チームみんなで喜びを分かち合っている感じ！"
+                      placeholder="例：雨上がりの虹を見つけた時のような、晴れやかな気持ち"
                       className="resize-none"
                       {...field}
                     />
@@ -219,21 +216,10 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 </FormItem>
               )}
             />
-            <div className="pt-2">
-              <Button type="submit" className="w-full" size="lg" disabled={isGenerating}>
-                {isGenerating ? (
-                  <>
-                    <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-primary-foreground"></div>
-                    生成中...
-                  </>
-                ) : (
-                  <>
-                    <WandSparkles />
-                    音楽を生成
-                  </>
-                )}
-              </Button>
-            </div>
+            <Button type="submit" disabled={isGenerating} className="w-full">
+              <WandSparkles className="mr-2 h-4 w-4" />
+              {isGenerating ? '生成中...' : '作曲する'}
+            </Button>
           </form>
         </Form>
       </CardContent>
