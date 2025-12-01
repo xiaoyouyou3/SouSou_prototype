@@ -31,11 +31,30 @@ export default function Home() {
   const router = useRouter();
   const { toast } = useToast();
 
+  useEffect(() => {
+    Tone.Transport.bpm.value = 120; // Default tempo
+  }, []);
+
   const handleFormSubmit = (values: FormValues) => {
     setMusicOutput(undefined);
     setError(undefined);
     setFormValues(values);
     setGenerationProgress(0);
+
+    // Set tempo in Tone.js
+    switch (values.tempo) {
+      case 'slow':
+        Tone.Transport.bpm.value = 80;
+        break;
+      case 'normal':
+        Tone.Transport.bpm.value = 120;
+        break;
+      case 'fast':
+        Tone.Transport.bpm.value = 160;
+        break;
+      default:
+        Tone.Transport.bpm.value = 120;
+    }
 
     const [minDurationStr, maxDurationStr] = values.duration!.split('-');
     const minDuration = parseInt(minDurationStr, 10);
@@ -119,6 +138,7 @@ export default function Home() {
         title: musicOutput.title,
         mood: formValues.mood,
         genre: formValues.genre,
+        tempo: formValues.tempo,
         feeling: formValues.feeling,
         score: JSON.stringify(musicOutput.parts),
         createdAt: serverTimestamp(),

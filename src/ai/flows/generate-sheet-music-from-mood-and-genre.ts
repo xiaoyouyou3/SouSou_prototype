@@ -14,6 +14,7 @@ import type { GenerateSheetMusicInput } from '@/components/sousou/mood-genre-for
 const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
   genre: z.string().describe('The music genre selected by the user (e.g., pop, classical, jazz).'),
+  tempo: z.string().describe('The desired tempo of the music (slow, normal, or fast).'),
   feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
   duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
   segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
@@ -56,6 +57,7 @@ const prompt = ai.definePrompt({
   prompt: `You are a talented composer that creates single-instrument sheet music for Tone.js.
 
   Based on the user's mood, desired music genre, and their current feeling, you will generate a segment of a song.
+  The desired tempo is {{{tempo}}}.
   This is segment {{currentSegmentNumber}} of {{totalSegments}}.
   
   {{#if isSingleSegment}}

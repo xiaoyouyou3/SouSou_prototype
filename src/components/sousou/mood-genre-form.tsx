@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { moods, genres, durations, generatorTypes } from '@/lib/sousou-data';
+import { moods, genres, durations, generatorTypes, tempos } from '@/lib/sousou-data';
 import { WandSparkles } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { generateFeelingDescription } from '@/ai/flows/generate-feeling-description';
@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 export type GenerateSheetMusicInput = {
   mood: string;
   genre: string;
+  tempo: string;
   feeling?: string;
   duration?: string;
   segmentIndex?: number;
@@ -46,6 +47,7 @@ const FormSchema = z.object({
   mood: z.string({ required_error: '気分を選択してください。' }),
   genre: z.string({ required_error: 'ジャンルを選択してください。' }),
   duration: z.string({ required_error: '再生時間を選択してください。'}),
+  tempo: z.string({ required_error: 'テンポを選択してください。'}),
   feeling: z.string().optional(),
   generatorType: z.string({ required_error: 'AIモデルを選択してください。' }),
 });
@@ -68,6 +70,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       mood: '',
       genre: '',
       duration: '15-30',
+      tempo: 'normal',
       feeling: '',
       generatorType: 'standard',
       ...defaultValues,
@@ -112,7 +115,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               <FormField
                 control={form.control}
                 name="mood"
@@ -154,6 +157,33 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       </FormControl>
                       <SelectContent>
                         {genres.map(({ value, label, Icon }) => (
+                           <SelectItem key={value} value={value}>
+                            <div className="flex items-center gap-2">
+                              <Icon className="h-4 w-4 text-muted-foreground" />
+                              <span>{label}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="tempo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>テンポ</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="曲の速さを選択" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {tempos.map(({ value, label, Icon }) => (
                           <SelectItem key={value} value={value}>
                             <div className="flex items-center gap-2">
                               <Icon className="h-4 w-4 text-muted-foreground" />
@@ -167,6 +197,8 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
+            </div>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                <FormField
                 control={form.control}
                 name="generatorType"

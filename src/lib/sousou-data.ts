@@ -19,6 +19,9 @@ import {
   Clock3,
   Clock,
   Bot,
+  Turtle,
+  Rabbit,
+  Wind,
 } from 'lucide-react';
 
 export type Option = {
@@ -52,6 +55,12 @@ export const genres: Option[] = [
 export const durations: Option[] = [
     { value: '15-30', label: '15秒～30秒', Icon: Clock3 },
     { value: '30-60', label: '30秒～1分', Icon: Clock },
+];
+
+export const tempos: Option[] = [
+  { value: 'slow', label: 'ゆっくり', Icon: Turtle },
+  { value: 'normal', label: '普通', Icon: Rabbit },
+  { value: 'fast', label: '早い', Icon: Wind },
 ];
 
 export const generatorTypes: Option[] = [
