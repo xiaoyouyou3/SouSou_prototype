@@ -14,33 +14,31 @@ import { Textarea } from '../ui/textarea';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 
-export const GenerateSheetMusicInputSchema = z.object({
-  mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
-  genre: z.string().describe('The music genre selected by the user (e.g., pop, classical, jazz).'),
-  feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
-  duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
-  segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
-  totalSegments: z.number().optional().describe('The total number of segments that will be generated for the whole song.'),
-  generatorType: z.string().optional(),
-});
-export type GenerateSheetMusicInput = z.infer<typeof GenerateSheetMusicInputSchema>;
+export type GenerateSheetMusicInput = {
+  mood: string;
+  genre: string;
+  feeling?: string;
+  duration?: string;
+  segmentIndex?: number;
+  totalSegments?: number;
+  generatorType?: string;
+};
 
-const NoteSchema = z.object({
-  time: z.string().describe("The time at which the note should be played, in Tone.js transport time format (e.g., '0:0', '0:1.5')."),
-  note: z.string().describe("The pitch of the note (e.g., 'C4', 'F#5'). Can also be a chord with notes separated by spaces."),
-  duration: z.string().describe("The duration of the note in Tone.js notation (e.g., '8n', '4n', '1m')."),
-});
+type Note = {
+  time: string;
+  note: string;
+  duration: string;
+};
 
-const InstrumentPartSchema = z.object({
-  instrument: z.string().describe("The name of the instrument (e.g., 'Piano', 'Guitar', 'Drums')."),
-  notes: z.array(NoteSchema).describe("The sheet music for this instrument as an array of note objects."),
-});
+type InstrumentPart = {
+  instrument: string;
+  notes: Note[];
+};
 
-export const GenerateSheetMusicOutputSchema = z.object({
-  title: z.string().describe('A creative song title based on the user\'s input. This should be consistent across all segments.'),
-  parts: z.array(InstrumentPartSchema).describe('An array of musical parts, one for each instrument. The number of instruments should be between 1 and 3, appropriate for the genre.'),
-});
-export type GenerateSheetMusicOutput = z.infer<typeof GenerateSheetMusicOutputSchema>;
+export type GenerateSheetMusicOutput = {
+  title: string;
+  parts: InstrumentPart[];
+};
 
 
 const FormSchema = z.object({

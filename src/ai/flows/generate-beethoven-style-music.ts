@@ -8,7 +8,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import type { GenerateSheetMusicInput, GenerateSheetMusicOutput } from '@/components/sousou/mood-genre-form';
+import type { GenerateSheetMusicInput } from '@/components/sousou/mood-genre-form';
 
 const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
@@ -35,6 +35,7 @@ const GenerateSheetMusicOutputSchema = z.object({
   title: z.string().describe('A creative song title based on the user\'s input. This should be consistent across all segments.'),
   parts: z.array(InstrumentPartSchema).describe('An array of musical parts, one for each instrument. The number of instruments should be between 1 and 3, appropriate for the genre.'),
 });
+export type GenerateSheetMusicOutput = z.infer<typeof GenerateSheetMusicOutputSchema>;
 
 
 export async function generateBeethovenStyleMusic(input: GenerateSheetMusicInput): Promise<GenerateSheetMusicOutput> {
