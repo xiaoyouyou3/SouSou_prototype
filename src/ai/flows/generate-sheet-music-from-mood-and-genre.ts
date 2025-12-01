@@ -53,7 +53,7 @@ const prompt = ai.definePrompt({
     isSingleSegment: z.boolean().optional(),
   }),
   output: {schema: GenerateSheetMusicOutputSchema},
-  prompt: `You are a talented composer that creates multi-instrument sheet music for Tone.js.
+  prompt: `You are a talented composer that creates single-instrument sheet music for Tone.js.
 
   Based on the user's mood, desired music genre, and their current feeling, you will generate a segment of a song.
   This is segment {{currentSegmentNumber}} of {{totalSegments}}.
@@ -70,20 +70,20 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be creative and consistent across all segments.
-  Generate sheet music for 1 to 3 instruments that are appropriate for the genre.
+  Generate sheet music for ONLY ONE instrument that is appropriate for the genre.
   
-  - For 'pop', use instruments like Synth, Bass, and Drums.
-  - For 'classical', use instruments like Piano, Violin, and Cello.
-  - For 'jazz', use instruments like Piano, Bass, and Saxophone.
-  - For 'rock', use instruments like Guitar, Bass, and Drums.
-  - For 'electronic', use instruments like Synth, Bass, and Arpeggiator.
-  - For 'ambient', use instruments like Pad, Synth, and FX.
-  - For 'lo-fi', use instruments like Electric Piano, Bass, and Drums with a relaxed feel.
-  - For 'sci-fi', use instruments like Synth, Pad, and Arpeggiator.
+  - For 'pop', use 'Synth'.
+  - For 'classical', use 'Piano'.
+  - For 'jazz', use 'Piano'.
+  - For 'rock', use 'Guitar'.
+  - For 'electronic', use 'Synth'.
+  - For 'ambient', use 'Pad'.
+  - For 'lo-fi', use 'Electric Piano'.
+  - For 'sci-fi', use 'Synth'.
 
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title.
-  2. A 'parts' key with an array of instrument parts. Each part object must have:
+  2. A 'parts' key with an array containing a single instrument part. This part object must have:
      - 'instrument': The name of the instrument.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 

@@ -69,12 +69,12 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be grand and in German, and consistent across all segments.
-  Generate sheet music for piano, as that is my primary instrument. You can add violin and cello for a trio if it fits the composition.
+  Generate sheet music for piano ONLY, as that is my primary instrument.
   
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in German.
-  2. A 'parts' key with an array of instrument parts. Each part object must have:
-     - 'instrument': The name of the instrument (Piano, Violin, Cello).
+  2. A 'parts' key with an array containing a single instrument part for the 'Piano'. This part object must have:
+     - 'instrument': The name of the instrument, which must be 'Piano'.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 
   The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
