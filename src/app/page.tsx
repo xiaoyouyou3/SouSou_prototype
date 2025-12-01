@@ -3,9 +3,11 @@
 import { useState, useTransition, useEffect } from 'react';
 import * as Tone from 'tone';
 import { Music, LogOut, User as UserIcon, LogIn, Download } from 'lucide-react';
-import { MoodGenreForm } from '@/components/sousou/mood-genre-form';
+import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
-import { generateSheetMusicFromMoodAndGenre, GenerateSheetMusicInput, GenerateSheetMusicOutput } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
+import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
+import { generateBeethovenStyleMusic } from '@/ai/flows/generate-beethoven-style-music';
+import type { GenerateSheetMusicOutput } from '@/components/sousou/mood-genre-form';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -19,7 +21,7 @@ export default function Home() {
   const [isPending, startTransition] = useTransition();
   const [musicOutput, setMusicOutput] = useState<GenerateSheetMusicOutput | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  const [formValues, setFormValues] = useState<Partial<GenerateSheetMusicInput>>({});
+  const [formValues, setFormValues] = useState<Partial<FormValues>>({});
   const [generationProgress, setGenerationProgress] = useState(0);
 
   const { user, isUserLoading } = useUser();
@@ -28,7 +30,7 @@ export default function Home() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const handleFormSubmit = (values: GenerateSheetMusicInput) => {
+  const handleFormSubmit = (values: FormValues) => {
     setMusicOutput(undefined);
     setError(undefined);
     setFormValues(values);
@@ -41,9 +43,11 @@ export default function Home() {
         const maxDuration = parseInt(maxDurationStr, 10);
         const targetDuration = (minDuration + maxDuration) / 2;
         const totalSegments = Math.ceil(targetDuration / SEGMENT_DURATION);
+
+        const generator = values.generatorType === 'beethoven' ? generateBeethovenStyleMusic : generateSheetMusicFromMoodAndGenre;
         
         const generationPromises = Array.from({ length: totalSegments }, (_, i) => {
-          const promise = generateSheetMusicFromMoodAndGenre({
+          const promise = generator({
             ...values,
             duration: String(SEGMENT_DURATION),
             segmentIndex: i,

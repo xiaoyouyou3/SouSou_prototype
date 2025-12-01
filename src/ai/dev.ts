@@ -1,4 +1,6 @@
+'use server';
 import { config } from 'dotenv';
 config();
 
 import '@/ai/flows/generate-sheet-music-from-mood-and-genre.ts';
+import '@/ai/flows/generate-beethoven-style-music.ts';
