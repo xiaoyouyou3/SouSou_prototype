@@ -7,7 +7,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const GenerateFeelingInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
@@ -53,6 +53,6 @@ const generateFeelingDescriptionFlow = ai.defineFlow(
       return '気分とジャンルを選択してください。';
     }
     const { output } = await prompt(input);
-    return output!;
+    return output ?? '';
   }
 );
