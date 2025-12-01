@@ -139,6 +139,7 @@ export default function Home() {
         mood: formValues.mood,
         genre: formValues.genre,
         tempo: formValues.tempo,
+        instrumentCount: formValues.instrumentCount,
         feeling: formValues.feeling,
         score: JSON.stringify(musicOutput.parts),
         createdAt: serverTimestamp(),

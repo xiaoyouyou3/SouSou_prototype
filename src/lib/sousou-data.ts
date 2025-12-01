@@ -22,6 +22,9 @@ import {
   Turtle,
   Rabbit,
   Wind,
+  User,
+  Users,
+  Users2,
 } from 'lucide-react';
 
 export type Option = {
@@ -66,4 +69,10 @@ export const tempos: Option[] = [
 export const generatorTypes: Option[] = [
   { value: 'standard', label: '楽譜生成AI', Icon: BrainCircuit },
   { value: 'beethoven', label: 'ベートーベンAI', Icon: Bot },
+];
+
+export const instrumentCounts: Option[] = [
+  { value: '1', label: '1', Icon: User },
+  { value: '2', label: '2', Icon: Users2 },
+  { value: '3', label: '3', Icon: Users },
 ];

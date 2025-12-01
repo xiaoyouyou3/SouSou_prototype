@@ -15,6 +15,7 @@ const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
   genre: z.string().describe('The music genre selected by the user (e.g., pop, classical, jazz).'),
   tempo: z.string().describe('The desired tempo of the music (slow, normal, or fast).'),
+  instrumentCount: z.string().describe('The number of instruments to generate music for (1 to 3).'),
   feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
   duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
   segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
@@ -54,7 +55,7 @@ const prompt = ai.definePrompt({
     isSingleSegment: z.boolean().optional(),
   }),
   output: {schema: GenerateSheetMusicOutputSchema},
-  prompt: `You are a talented composer that creates single-instrument sheet music for Tone.js.
+  prompt: `You are a talented composer that creates multi-instrument sheet music for Tone.js.
 
   Based on the user's mood, desired music genre, and their current feeling, you will generate a segment of a song.
   The desired tempo is {{{tempo}}}.
@@ -71,20 +72,23 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be creative, in Japanese, and consistent across all segments.
-  Generate sheet music for ONLY ONE instrument that is appropriate for the genre.
+  Generate sheet music for {{{instrumentCount}}} instruments that are appropriate for the genre.
   
-  - For 'pop', use 'Synth'.
-  - For 'classical', use 'Piano'.
-  - For 'jazz', use 'Piano'.
-  - For 'rock', use 'Guitar'.
-  - For 'electronic', use 'Synth'.
-  - For 'ambient', use 'Pad'.
-  - For 'lo-fi', use 'Electric Piano'.
-  - For 'sci-fi', use 'Synth'.
+  Choose from the following instruments: 'Piano', 'Electric Piano', 'Synth', 'Guitar', 'Bass', 'Drums', 'Pad'.
+  - For 'pop', a combination of 'Synth', 'Drums', 'Bass', 'Piano' would be good.
+  - For 'classical', 'Piano' is essential. You can add 'Pad' for atmosphere.
+  - For 'jazz', 'Piano' and 'Bass' are a classic combo. 'Drums' can be added.
+  - For 'rock', 'Guitar', 'Bass', and 'Drums' are typical.
+  - For 'electronic', use 'Synth', 'Drums', 'Bass'.
+  - For 'ambient', use 'Pad' and 'Synth'.
+  - For 'lo-fi', 'Electric Piano', 'Drums', 'Bass' is a great choice.
+  - For 'sci-fi', use 'Synth', 'Pad', 'Drums'.
+  
+  Make sure each instrument has its own distinct part, but they work together harmoniously.
 
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
-  2. A 'parts' key with an array containing a single instrument part. This part object must have:
+  2. A 'parts' key with an array of instrument parts. The length of this array must be exactly {{{instrumentCount}}}. Each part object must have:
      - 'instrument': The name of the instrument.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 
