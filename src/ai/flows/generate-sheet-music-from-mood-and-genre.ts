@@ -60,13 +60,12 @@ const prompt = ai.definePrompt({
   
   {{#if isSingleSegment}}
   Create a complete musical piece with a clear beginning, middle, and end.
-  {{/if}}
-  {{#if isFirstSegment}}
-  This is the INTRODUCTORY part of the song. Create an engaging opening.
+  {{else if isFirstSegment}}
+  This is the INTRODUCTORY part of the song. Create an engaging opening that sets the tone for the rest of the piece.
   {{else if isLastSegment}}
-  This is the FINAL part of the song. Create a resolving and conclusive ending.
+  This is the FINAL part of the song. Create a resolving and conclusive ending that logically follows from the previous segments.
   {{else if isMiddleSegment}}
-  This is a MIDDLE part of the song. Continue the musical idea from the previous part and build on it.
+  This is a MIDDLE part of the song. Continue the musical idea from the previous part and build on it, ensuring a smooth transition to the next segment.
   {{/if}}
 
   The title of the song should be creative and consistent across all segments.

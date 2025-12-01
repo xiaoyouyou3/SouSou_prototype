@@ -23,6 +23,7 @@ export default function Home() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [formValues, setFormValues] = useState<Partial<FormValues>>({});
   const [generationProgress, setGenerationProgress] = useState(0);
+  const [totalSegments, setTotalSegments] = useState(0);
 
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -36,22 +37,23 @@ export default function Home() {
     setFormValues(values);
     setGenerationProgress(0);
 
+    const [minDurationStr, maxDurationStr] = values.duration!.split('-');
+    const minDuration = parseInt(minDurationStr, 10);
+    const maxDuration = parseInt(maxDurationStr, 10);
+    const targetDuration = (minDuration + maxDuration) / 2;
+    const numSegments = Math.ceil(targetDuration / SEGMENT_DURATION);
+    setTotalSegments(numSegments);
+
     startTransition(async () => {
       try {
-        const [minDurationStr, maxDurationStr] = values.duration!.split('-');
-        const minDuration = parseInt(minDurationStr, 10);
-        const maxDuration = parseInt(maxDurationStr, 10);
-        const targetDuration = (minDuration + maxDuration) / 2;
-        const totalSegments = Math.ceil(targetDuration / SEGMENT_DURATION);
-
         const generator = values.generatorType === 'beethoven' ? generateBeethovenStyleMusic : generateSheetMusicFromMoodAndGenre;
         
-        const generationPromises = Array.from({ length: totalSegments }, (_, i) => {
+        const generationPromises = Array.from({ length: numSegments }, (_, i) => {
           const promise = generator({
             ...values,
             duration: String(SEGMENT_DURATION),
             segmentIndex: i,
-            totalSegments: totalSegments,
+            totalSegments: numSegments,
           });
           promise.then(() => {
             setGenerationProgress(prev => prev + 1);
@@ -184,7 +186,7 @@ export default function Home() {
             <div className="flex flex-col items-center justify-center rounded-lg border bg-card p-8 text-center shadow-sm">
                 <div className="flex items-center space-x-2 text-muted-foreground">
                     <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-primary"></div>
-                    <span>傑作を生成中です... ({generationProgress} / {formValues.duration ? Math.ceil(((parseInt(formValues.duration.split('-')[0], 10) + parseInt(formValues.duration.split('-')[1], 10)) / 2) / SEGMENT_DURATION) : 1})</span>
+                    <span>傑作を生成中です... ({generationProgress} / {totalSegments})</span>
                 </div>
             </div>
         )}

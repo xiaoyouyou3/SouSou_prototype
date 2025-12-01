@@ -59,13 +59,12 @@ const prompt = ai.definePrompt({
   
   {{#if isSingleSegment}}
   Create a complete musical piece with a clear beginning, middle, and end, in the style of a Beethoven masterpiece.
-  {{/if}}
-  {{#if isFirstSegment}}
-  This is the INTRODUCTORY part of the song. Create a powerful and dramatic opening, reminiscent of my great symphonies.
+  {{else if isFirstSegment}}
+  This is the INTRODUCTORY part of the song. Create a powerful and dramatic opening, reminiscent of my great symphonies, that sets the stage for what is to come.
   {{else if isLastSegment}}
-  This is the FINAL part of the song. Create a grand, resolving, and conclusive ending.
+  This is the FINAL part of the song. Create a grand, resolving, and conclusive ending that feels like a natural culmination of the previous segments.
   {{else if isMiddleSegment}}
-  This is a MIDDLE part of the song. Continue the musical idea from the previous part and build on it with passion and intensity.
+  This is a MIDDLE part of the song. Continue the musical idea from the previous part and build on it with passion and intensity, ensuring a smooth transition.
   {{/if}}
 
   The title of the song should be grand and in German, and consistent across all segments.
