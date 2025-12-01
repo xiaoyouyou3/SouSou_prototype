@@ -154,7 +154,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       </FormControl>
                       <SelectContent>
                         {genres.map(({ value, label, Icon }) => (
-                          <SelectItem key-={value} value={value}>
+                          <SelectItem key={value} value={value}>
                             <div className="flex items-center gap-2">
                               <Icon className="h-4 w-4 text-muted-foreground" />
                               <span>{label}</span>
