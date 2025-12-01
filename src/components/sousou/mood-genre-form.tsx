@@ -154,7 +154,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="音楽のスタイルを選択" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {genres.map(({ value, label, Icon }) => (
