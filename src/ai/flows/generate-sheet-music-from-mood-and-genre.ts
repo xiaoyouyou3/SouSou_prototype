@@ -68,7 +68,7 @@ const prompt = ai.definePrompt({
   This is a MIDDLE part of the song. Continue the musical idea from the previous part and build on it, ensuring a smooth transition to the next segment.
   {{/if}}
 
-  The title of the song should be creative and consistent across all segments.
+  The title of the song should be creative, in Japanese, and consistent across all segments.
   Generate sheet music for ONLY ONE instrument that is appropriate for the genre.
   
   - For 'pop', use 'Synth'.
@@ -81,7 +81,7 @@ const prompt = ai.definePrompt({
   - For 'sci-fi', use 'Synth'.
 
   Return the title and sheet music as a valid JSON object. The JSON must contain:
-  1. A 'title' key with a creative song title.
+  1. A 'title' key with a creative song title in Japanese.
   2. A 'parts' key with an array containing a single instrument part. This part object must have:
      - 'instrument': The name of the instrument.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
