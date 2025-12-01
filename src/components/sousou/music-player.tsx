@@ -40,6 +40,7 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
 
   const synths = useRef<Map<string, Tone.PolySynth>>(new Map());
   const toneParts = useRef<Tone.Part[]>([]);
+  const compressor = useRef<Tone.Compressor | null>(null);
   const progressAnimationRef = useRef<number>();
 
   const isValidTime = (time: string | number) => {
@@ -113,9 +114,11 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
     // Dispose all parts and synths
     toneParts.current.forEach(p => p.dispose());
     synths.current.forEach(s => s.dispose());
+    compressor.current?.dispose();
 
     toneParts.current = [];
     synths.current.clear();
+    compressor.current = null;
     
     setIsInitialized(false);
     setIsPlaying(false);
@@ -143,6 +146,9 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
     }
     console.log('AudioContext started');
     
+    // Create a master compressor to prevent clipping
+    compressor.current = new Tone.Compressor(-12, 4).toDestination();
+
     validatedParts.forEach(partData => {
       let synth: any;
       // Adjust envelopes and volumes to prevent clipping and noise
@@ -153,8 +159,8 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
             octaves: 8,
             oscillator: { type: 'sine' },
             envelope: { attack: 0.005, decay: 0.3, sustain: 0.01, release: 0.8, attackCurve: 'exponential' },
-            volume: -18
-          }).toDestination();
+            volume: -20
+          }).connect(compressor.current!);
           break;
         case 'bass':
            synth = new Tone.PolySynth(Tone.MonoSynth, {
@@ -162,15 +168,15 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
             envelope: { attack: 0.01, decay: 0.1, sustain: 0.4, release: 1 },
             filterEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 1, baseFrequency: 60, octaves: 4 },
             filter: { Q: 2, type: 'lowpass', rolloff: -24 },
-            volume: -20
-          }).toDestination();
+            volume: -22
+          }).connect(compressor.current!);
           break;
         default: // For Piano, Synth, Guitar etc.
           synth = new Tone.PolySynth(Tone.Synth, {
             oscillator: { type: 'fmsine' },
             envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.5 },
-            volume: -24
-          }).toDestination();
+            volume: -26
+          }).connect(compressor.current!);
           break;
       }
       synths.current.set(partData.instrument, synth);
