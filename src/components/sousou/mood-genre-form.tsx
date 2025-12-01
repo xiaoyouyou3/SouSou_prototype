@@ -74,6 +74,9 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
     },
   });
 
+  const watchedMood = form.watch('mood');
+  const watchedGenre = form.watch('genre');
+
   const handleGenerateFeeling = () => {
     const { mood, genre } = form.getValues();
     if (!mood || !genre) {
@@ -147,11 +150,11 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="音楽のスタイルを選択" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
                         {genres.map(({ value, label, Icon }) => (
-                          <SelectItem key={value} value={value}>
+                          <SelectItem key-={value} value={value}>
                             <div className="flex items-center gap-2">
                               <Icon className="h-4 w-4 text-muted-foreground" />
                               <span>{label}</span>
@@ -201,7 +204,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="再生時間を選択" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
                         {durations.map(({ value, label, Icon }) => (
@@ -231,7 +234,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       variant="ghost"
                       size="sm"
                       onClick={handleGenerateFeeling}
-                      disabled={isGeneratingFeeling}
+                      disabled={isGeneratingFeeling || !watchedMood || !watchedGenre}
                       className="gap-2"
                     >
                       <WandSparkles className="h-4 w-4" />
