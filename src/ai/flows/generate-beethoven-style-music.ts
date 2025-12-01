@@ -80,6 +80,7 @@ const prompt = ai.definePrompt({
 
   The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
   Ensure the generated sheet music is complex, emotionally charged, and harmonically rich, reflecting my signature style. Avoid creating notes that are too short. Ensure that for a single instrument, notes do not overlap in time.
+  Most importantly, ensure there are no long periods of silence, especially for more than 3 seconds. The music should be continuous within this segment.
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
   Mood: {{{mood}}}
