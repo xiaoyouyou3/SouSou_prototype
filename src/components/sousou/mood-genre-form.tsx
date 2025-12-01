@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -11,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { moods, genres, durations, generatorTypes } from '@/lib/sousou-data';
 import { WandSparkles } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
+import { generateFeelingDescription } from '@/ai/flows/generate-feeling-description';
+import { useToast } from '@/hooks/use-toast';
 
 export type GenerateSheetMusicInput = {
   mood: string;
@@ -56,6 +59,9 @@ interface MoodGenreFormProps {
 }
 
 export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGenreFormProps) {
+  const [isGeneratingFeeling, startFeelingGeneration] = useTransition();
+  const { toast } = useToast();
+
   const form = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
@@ -67,6 +73,33 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       ...defaultValues,
     },
   });
+
+  const handleGenerateFeeling = () => {
+    const { mood, genre } = form.getValues();
+    if (!mood || !genre) {
+      toast({
+        variant: 'destructive',
+        title: 'エラー',
+        description: '「気分」と「ジャンル」を選択してください。',
+      });
+      return;
+    }
+
+    startFeelingGeneration(async () => {
+      try {
+        const feelingText = await generateFeelingDescription({ mood, genre });
+        form.setValue('feeling', feelingText);
+      } catch (e) {
+        console.error(e);
+        toast({
+          variant: 'destructive',
+          title: 'エラー',
+          description: '気持ちの生成に失敗しました。',
+        });
+      }
+    });
+  };
+
 
   return (
     <Card className="w-full shadow-lg">
@@ -191,7 +224,20 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
               name="feeling"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>今の気持ち（オプション）</FormLabel>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>今の気持ち（オプション）</FormLabel>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleGenerateFeeling}
+                      disabled={isGeneratingFeeling}
+                      className="gap-2"
+                    >
+                      <WandSparkles className="h-4 w-4" />
+                      {isGeneratingFeeling ? '生成中...' : 'AIにおまかせ'}
+                    </Button>
+                  </div>
                   <FormControl>
                     <Textarea
                       placeholder="例：雨上がりの虹を見つけた時のような、晴れやかな気持ち"
@@ -203,9 +249,9 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={isGenerating} className="w-full">
+            <Button type="submit" disabled={isGenerating || isGeneratingFeeling} className="w-full">
               <WandSparkles className="mr-2 h-4 w-4" />
-              {isGenerating ? '生成中...' : '作曲する'}
+              {isGenerating ? '作曲中...' : '作曲する'}
             </Button>
           </form>
         </Form>
