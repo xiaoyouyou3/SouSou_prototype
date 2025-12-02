@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import * as Tone from 'tone';
+import { Note } from 'tone';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -67,7 +68,7 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                         const noteNames = note.note.split(' ');
                         noteNames.forEach((noteName: string) => {
                            track.addNote({
-                                midi: new Tone.Note(noteName).toMidi(),
+                                midi: new Note(noteName).toMidi(),
                                 time: note.time,
                                 duration: note.duration,
                            });
