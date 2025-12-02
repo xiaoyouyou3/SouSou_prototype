@@ -1,15 +1,16 @@
 'use client';
 import { useState } from 'react';
+import * as Tone from 'tone';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Download, Edit, Music, Tag, User, Users } from 'lucide-react';
+import { Calendar, Download, Edit, Tag, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { Midi } from '@tonejs/midi';
 import { EditPostModal } from './edit-post-modal';
 
-export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { post: any, showAuthor?: boolean, onUpdate: (updatedPost: any) => void }) {
+export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { post: any, showAuthor?: boolean, onUpdate?: (updatedPost: any) => void }) {
     const [post, setPost] = useState(initialPost);
     const [parts, setParts] = useState<any[] | null>(null);
     const [isEditing, setIsEditing] = useState(false);
@@ -34,7 +35,8 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
 
         try {
             const midi = new Midi();
-            midi.header.setTempo(post.tempo === 'slow' ? 80 : post.tempo === 'fast' ? 160 : 120);
+            const tempo = post.tempo === 'slow' ? 80 : post.tempo === 'fast' ? 160 : 120;
+            midi.header.setTempo(tempo);
             
             const instrumentMap = new Map<string, number>();
 
@@ -43,7 +45,6 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                 if (instrumentMap.has(partData.instrument)) {
                     instrumentNumber = instrumentMap.get(partData.instrument)!;
                 } else {
-                    // A simple mapping, can be expanded
                     switch (partData.instrument.toLowerCase()) {
                         case 'piano': instrumentNumber = 0; break;
                         case 'electric piano': instrumentNumber = 4; break;
@@ -61,11 +62,19 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                 track.instrument.number = instrumentNumber;
 
                 partData.notes.forEach((note: any) => {
-                    track.addNote({
-                        midi: new (Midi as any).Note(note.note).midi,
-                        time: note.time,
-                        duration: note.duration,
-                    });
+                    try {
+                        // Handle single notes and chords
+                        const noteNames = note.note.split(' ');
+                        noteNames.forEach((noteName: string) => {
+                           track.addNote({
+                                midi: new Tone.Note(noteName).toMidi(),
+                                time: note.time,
+                                duration: note.duration,
+                           });
+                        });
+                    } catch (e) {
+                        console.warn(`Skipping invalid note for MIDI conversion: ${note.note}`, e);
+                    }
                 });
             });
     
@@ -87,7 +96,9 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
     const handlePostUpdate = (updatedData: any) => {
         const updatedPost = { ...post, ...updatedData };
         setPost(updatedPost);
-        onUpdate(updatedPost);
+        if (onUpdate) {
+            onUpdate(updatedPost);
+        }
     };
 
     return (
@@ -146,7 +157,7 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
-            {!showAuthor && (
+            {!showAuthor && onUpdate && (
                  <EditPostModal
                     isOpen={isEditing}
                     onClose={() => setIsEditing(false)}
