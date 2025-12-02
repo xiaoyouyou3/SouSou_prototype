@@ -72,7 +72,7 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be creative, in Japanese, and consistent across all segments.
-  Generate sheet music for {{{instrumentCount}}} instruments that are appropriate for the genre.
+  The number of instruments must be strictly {{{instrumentCount}}}.
   
   Choose from the following instruments: 'Piano', 'Electric Piano', 'Synth', 'Guitar', 'Bass', 'Drums', 'Pad'.
   - For 'pop', a combination of 'Synth', 'Drums', 'Bass', 'Piano' would be good.
@@ -88,12 +88,13 @@ const prompt = ai.definePrompt({
 
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
-  2. A 'parts' key with an array of instrument parts. The length of this array must be exactly {{{instrumentCount}}}. Each part object must have:
+  2. A 'parts' key with an array of instrument parts. The length of this array must be absolutely and exactly {{{instrumentCount}}}. Each part object must have:
      - 'instrument': The name of the instrument.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 
   The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
   Ensure the generated sheet music is creative, harmonically interesting, and playable. Ensure that for a single instrument, notes do not overlap in time.
+  Do not generate notes that are too short, as they can cause clicking noises.
   Most importantly, ensure there are no long periods of silence, especially for more than 1 second. The music should be continuous within this segment.
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
