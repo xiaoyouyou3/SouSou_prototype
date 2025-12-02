@@ -16,7 +16,6 @@ import { collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const SEGMENT_DURATION = 15; // 15 seconds per segment
-const MIN_NOTE_DURATION = 0.05; // 50ms
 
 export default function Home() {
   const [isPending, startTransition] = useTransition();
@@ -35,34 +34,6 @@ export default function Home() {
   useEffect(() => {
     Tone.Transport.bpm.value = 120; // Default tempo
   }, []);
-
-  const validateAndCleanParts = (parts: InstrumentPart[]): InstrumentPart[] => {
-    return parts.map(part => {
-      // 1. Filter out extremely short notes
-      let cleanedNotes = (part.notes || []).filter(note => {
-        try {
-          return Tone.Time(note.duration).toSeconds() >= MIN_NOTE_DURATION;
-        } catch {
-          return false;
-        }
-      });
-  
-      // 2. Remove duplicate notes at the exact same time
-      const noteMap = new Map<string, any>();
-      cleanedNotes.forEach(note => {
-        const key = `${note.time}-${note.note}`;
-        if (!noteMap.has(key)) {
-          noteMap.set(key, note);
-        }
-      });
-  
-      return {
-        ...part,
-        notes: Array.from(noteMap.values()),
-      };
-    }).filter(part => part.notes.length > 0);
-  };
-  
 
   const handleFormSubmit = (values: FormValues) => {
     setMusicOutput(undefined);
@@ -122,12 +93,12 @@ export default function Home() {
 
         results.forEach((result, segmentIndex) => {
           const segmentOffset = segmentIndex * SEGMENT_DURATION;
-          result.parts.forEach(part => {
+          (result.parts || []).forEach(part => {
             instrumentNames.add(part.instrument);
             if (!combinedParts[part.instrument]) {
               combinedParts[part.instrument] = [];
             }
-            part.notes.forEach(note => {
+            (part.notes || []).forEach(note => {
               try {
                 const noteTime = Tone.Time(note.time).toSeconds();
                 const newTime = noteTime + segmentOffset;
@@ -146,10 +117,8 @@ export default function Home() {
             instrument,
             notes: combinedParts[instrument] || [],
         }));
-
-        const cleanedParts = validateAndCleanParts(assembledParts);
         
-        setMusicOutput({ title: finalTitle, parts: cleanedParts });
+        setMusicOutput({ title: finalTitle, parts: assembledParts });
 
       } catch (e: any) {
         console.error(e);
