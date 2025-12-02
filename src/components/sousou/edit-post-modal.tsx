@@ -89,8 +89,9 @@ export function EditPostModal({ isOpen, onClose, post, onPostUpdate }: EditPostM
 
     const publicPostRef = doc(firestore, `public_posts`, post.id);
     if (values.isPublic) {
-      const publicPostData = { ...post, ...updatedData };
-      batch.set(publicPostRef, publicPostData);
+      // Ensure authorEmail is included when making a post public
+      const publicPostData = { ...post, ...updatedData, authorEmail: user.email };
+      batch.set(publicPostRef, publicPostData, { merge: true });
     } else {
       batch.delete(publicPostRef);
     }
@@ -117,7 +118,7 @@ export function EditPostModal({ isOpen, onClose, post, onPostUpdate }: EditPostM
             const publicPostPermissionError = new FirestorePermissionError({
               path: publicPostRef.path,
               operation: 'write', // Could be create or update, 'write' is a safe generalization
-              requestResourceData: { ...post, ...updatedData },
+              requestResourceData: { ...post, ...updatedData, authorEmail: user.email },
             });
             errorEmitter.emit('permission-error', publicPostPermissionError);
         } else {

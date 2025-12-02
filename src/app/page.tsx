@@ -33,12 +33,16 @@ const validateAndCleanParts = (parts: InstrumentPart[]): InstrumentPart[] => {
       if (!note || typeof note.time !== 'string' || typeof note.duration !== 'string') {
         return false;
       }
-      // Remove notes that are too short
-      if (Tone.Time(note.duration).toSeconds() < MIN_DURATION) {
+      
+      const noteTime = Tone.Time(note.time).toSeconds();
+      if (isNaN(noteTime) || noteTime < 0) return false;
+
+      const noteDuration = Tone.Time(note.duration).toSeconds();
+      if (isNaN(noteDuration) || noteDuration < MIN_DURATION) {
         return false;
       }
-      // Remove duplicate start times for the same instrument
-      const timeKey = note.time;
+      
+      const timeKey = `${part.instrument}-${note.time}`;
       if (seenTimestamps.has(timeKey)) {
         return false;
       }
@@ -153,8 +157,10 @@ export default function Home() {
             instrument,
             notes: combinedParts[instrument] || [],
         }));
+
+        const finalParts = validateAndCleanParts(assembledParts);
         
-        setMusicOutput({ title: finalTitle, parts: assembledParts });
+        setMusicOutput({ title: finalTitle, parts: finalParts });
 
       } catch (e: any) {
         console.error(e);

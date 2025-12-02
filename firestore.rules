@@ -67,7 +67,7 @@ service cloud.firestore {
     function hasValidPostUpdateData() {
       // On update, prevent changing userId and authorEmail, and validate new fields
       return request.resource.data.userId == resource.data.userId &&
-             request.resource.data.authorEmail == resource.data.authorEmail &&
+             (!('authorEmail' in request.resource.data) || request.resource.data.authorEmail == resource.data.authorEmail) &&
              request.resource.data.isPublic is bool &&
              request.resource.data.tags is list;
     }
@@ -75,6 +75,7 @@ service cloud.firestore {
     // --- Public Post Validation ---
     function hasValidPublicPostCreateData() {
       // Ensure the userId in the new document matches the authenticated user's ID.
+      // Ensure the authorEmail is present and matches the authenticated user's email.
       return request.resource.data.userId == request.auth.uid &&
              request.resource.data.authorEmail == request.auth.token.email;
     }
