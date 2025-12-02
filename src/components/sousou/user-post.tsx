@@ -3,16 +3,20 @@ import { useState } from 'react';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Tag, User } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Calendar, Download, Edit, Music, Tag, User, Users } from 'lucide-react';
 import { format } from 'date-fns';
+import { Midi } from '@tonejs/midi';
+import { EditPostModal } from './edit-post-modal';
 
-export function UserPost({ post, showAuthor = false }: { post: any, showAuthor?: boolean }) {
+export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { post: any, showAuthor?: boolean, onUpdate: (updatedPost: any) => void }) {
+    const [post, setPost] = useState(initialPost);
     const [parts, setParts] = useState<any[] | null>(null);
+    const [isEditing, setIsEditing] = useState(false);
 
     const handleAccordionToggle = (isOpen: boolean) => {
         if (isOpen && !parts) {
             try {
-                // Parse the score only when the accordion is opened
                 setParts(JSON.parse(post.score));
             } catch (error) {
                 console.error("Failed to parse score:", error);
@@ -23,43 +27,133 @@ export function UserPost({ post, showAuthor = false }: { post: any, showAuthor?:
     const getAuthorDisplayName = () => {
         if (!post.authorEmail) return '匿名ユーザー';
         return post.authorEmail.split('@')[0];
-    }
+    };
+
+    const handleDownloadMidi = () => {
+        if (!parts) return;
+
+        try {
+            const midi = new Midi();
+            midi.header.setTempo(post.tempo === 'slow' ? 80 : post.tempo === 'fast' ? 160 : 120);
+            
+            const instrumentMap = new Map<string, number>();
+
+            parts.forEach(partData => {
+                let instrumentNumber = 0; // Default to acoustic grand piano
+                if (instrumentMap.has(partData.instrument)) {
+                    instrumentNumber = instrumentMap.get(partData.instrument)!;
+                } else {
+                    // A simple mapping, can be expanded
+                    switch (partData.instrument.toLowerCase()) {
+                        case 'piano': instrumentNumber = 0; break;
+                        case 'electric piano': instrumentNumber = 4; break;
+                        case 'synth': instrumentNumber = 81; break; // lead 2 (sawtooth)
+                        case 'guitar': instrumentNumber = 25; break; // acoustic guitar (steel)
+                        case 'bass': instrumentNumber = 33; break; // electric bass (finger)
+                        case 'drums': instrumentNumber = 118; break; // synth drum
+                        case 'pad': instrumentNumber = 89; break; // pad 2 (warm)
+                        default: instrumentNumber = 0;
+                    }
+                    instrumentMap.set(partData.instrument, instrumentNumber);
+                }
+
+                const track = midi.addTrack();
+                track.instrument.number = instrumentNumber;
+
+                partData.notes.forEach((note: any) => {
+                    track.addNote({
+                        midi: new (Midi as any).Note(note.note).midi,
+                        time: note.time,
+                        duration: note.duration,
+                    });
+                });
+            });
+    
+            const blob = new Blob([midi.toArray()], { type: 'audio/midi' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${post.title.replace(/ /g, '_')}.mid`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+        } catch (error) {
+            console.error("Failed to create or download MIDI file:", error);
+        }
+    };
+
+    const handlePostUpdate = (updatedData: any) => {
+        const updatedPost = { ...post, ...updatedData };
+        setPost(updatedPost);
+        onUpdate(updatedPost);
+    };
 
     return (
-        <Accordion type="single" collapsible onValueChange={(value) => handleAccordionToggle(!!value)}>
-            <AccordionItem value={post.id}>
-                <AccordionTrigger>
-                    <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
-                        <div className="flex flex-col">
-                            <h3 className="font-semibold text-lg text-primary">{post.title}</h3>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                                <Calendar className="h-4 w-4" />
-                                {post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}
+        <>
+            <Accordion type="single" collapsible onValueChange={(value) => handleAccordionToggle(!!value)}>
+                <AccordionItem value={post.id} className="border-b-0">
+                    <div className="relative rounded-lg border p-4 transition-all hover:bg-muted/50">
+                        <AccordionTrigger className="py-0">
+                            <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
+                                <div className="flex flex-col">
+                                    <h3 className="font-semibold text-lg text-primary">{post.title}</h3>
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                        <Calendar className="h-4 w-4" />
+                                        {post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}
+                                    </div>
+                                </div>
+                                {showAuthor ? (
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <User className="h-4 w-4" />
+                                        <span>{getAuthorDisplayName()}</span>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-2">
+                                        {post.isPublic && <Badge variant="outline" className="border-green-500 text-green-500">公開中</Badge>}
+                                    </div>
+                                )}
                             </div>
+                        </AccordionTrigger>
+                         <div className="absolute top-4 right-12 flex items-center gap-2">
+                            {!showAuthor && (
+                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)}>
+                                    <Edit className="h-4 w-4" />
+                                </Button>
+                            )}
+                            <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts}>
+                                <Download className="h-4 w-4" />
+                            </Button>
                         </div>
-                         {showAuthor && (
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <User className="h-4 w-4" />
-                                <span>{getAuthorDisplayName()}</span>
+                    </div>
+                    <AccordionContent className="p-4">
+                        <div className="flex flex-wrap gap-2 mb-4">
+                            <Badge variant="secondary">{post.genre}</Badge>
+                            <Badge variant="secondary">{post.mood}</Badge>
+                            <Badge variant="secondary">{post.tempo}</Badge>
+                            {post.tags && post.tags.map((tag: string) => (
+                               <Badge key={tag} variant="outline"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>
+                            ))}
+                        </div>
+                        {parts ? (
+                            <MusicPlayer title={post.title} parts={parts} />
+                        ) : (
+                            <div className="flex items-center justify-center h-24">
+                                <p>楽曲を読み込み中...</p>
                             </div>
                         )}
-                    </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                   <div className="flex flex-wrap gap-2 mb-4">
-                        <Badge variant="secondary">{post.genre}</Badge>
-                        <Badge variant="secondary">{post.mood}</Badge>
-                        <Badge variant="secondary">{post.tempo}</Badge>
-                   </div>
-                    {parts ? (
-                        <MusicPlayer title={post.title} parts={parts} />
-                    ) : (
-                        <div className="flex items-center justify-center h-24">
-                           <p>楽曲を読み込み中...</p>
-                        </div>
-                    )}
-                </AccordionContent>
-            </AccordionItem>
-        </Accordion>
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
+            {!showAuthor && (
+                 <EditPostModal
+                    isOpen={isEditing}
+                    onClose={() => setIsEditing(false)}
+                    post={post}
+                    onPostUpdate={handlePostUpdate}
+                />
+            )}
+        </>
     );
 }

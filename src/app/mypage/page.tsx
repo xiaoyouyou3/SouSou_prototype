@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
@@ -13,13 +13,7 @@ export default function MyPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
-
+  
   const postsCollectionRef = useMemoFirebase(() => {
     if (!user) return null;
     return collection(firestore, `users/${user.uid}/posts`);
@@ -30,7 +24,25 @@ export default function MyPage() {
     return query(postsCollectionRef, orderBy('createdAt', 'desc'));
   }, [postsCollectionRef]);
 
-  const { data: posts, isLoading: isLoadingPosts } = useCollection(postsQuery);
+  const { data: initialPosts, isLoading: isLoadingPosts } = useCollection(postsQuery);
+  const [posts, setPosts] = useState(initialPosts);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    setPosts(initialPosts);
+  }, [initialPosts]);
+
+  const handlePostUpdate = (updatedPost: any) => {
+    setPosts(currentPosts => 
+      currentPosts?.map(p => p.id === updatedPost.id ? updatedPost : p) || null
+    );
+  };
+
 
   if (isUserLoading || !user) {
     return (
@@ -72,7 +84,7 @@ export default function MyPage() {
                 {!isLoadingPosts && posts && posts.length > 0 && (
                     <div className="space-y-4">
                         {posts.map((post: any) => (
-                            <UserPost key={post.id} post={post} />
+                            <UserPost key={post.id} post={post} onUpdate={handlePostUpdate} />
                         ))}
                     </div>
                 )}

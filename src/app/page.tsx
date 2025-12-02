@@ -11,8 +11,7 @@ import type { GenerateSheetMusicOutput, InstrumentPart } from '@/components/sous
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -138,50 +137,51 @@ export default function Home() {
 
   const handleSaveScore = async () => {
     if (!user || !musicOutput) return;
-
+  
     try {
-        const batch = writeBatch(firestore);
-
-        // 1. Save to user's private collection
-        const userPostRef = collection(firestore, `users/${user.uid}/posts`);
-        const postData = {
-            userId: user.uid,
-            authorEmail: user.email,
-            title: musicOutput.title,
-            mood: formValues.mood,
-            genre: formValues.genre,
-            tempo: formValues.tempo,
-            instrumentCount: formValues.instrumentCount,
-            feeling: formValues.feeling,
-            score: JSON.stringify(musicOutput.parts),
-            createdAt: serverTimestamp(),
-        };
-        // We use addDoc locally to get a ref, but use batch.set() for the actual operation
-        const newPostRef = addDocumentNonBlocking(userPostRef, {}); // a bit of a hack to get a ref
-        batch.set(newPostRef, postData);
-
-
-        // 2. If publish is checked, save to public collection as well
-        if (publishPost) {
-            const publicPostRef = collection(firestore, 'public_posts');
-            const newPublicPostRef = addDocumentNonBlocking(publicPostRef, {});
-            batch.set(newPublicPostRef, postData);
-        }
-
-        await batch.commit();
-
-        toast({
-            title: '成功',
-            description: '楽曲を保存しました。' + (publishPost ? '楽曲を公開しました。' : ''),
-        });
-
+      const batch = writeBatch(firestore);
+  
+      // 1. Save to user's private collection
+      const userPostsCollection = collection(firestore, `users/${user.uid}/posts`);
+      const newPostRef = doc(userPostsCollection); // Create a new document reference with an auto-generated ID
+  
+      const postData = {
+        userId: user.uid,
+        authorEmail: user.email,
+        title: musicOutput.title,
+        mood: formValues.mood,
+        genre: formValues.genre,
+        tempo: formValues.tempo,
+        instrumentCount: formValues.instrumentCount,
+        feeling: formValues.feeling,
+        score: JSON.stringify(musicOutput.parts),
+        createdAt: serverTimestamp(),
+        isPublic: publishPost,
+        tags: [],
+      };
+      
+      batch.set(newPostRef, postData);
+  
+      // 2. If publish is checked, save to public collection as well
+      if (publishPost) {
+        const publicPostRef = doc(collection(firestore, 'public_posts'), newPostRef.id);
+        batch.set(publicPostRef, postData);
+      }
+  
+      await batch.commit();
+  
+      toast({
+        title: '成功',
+        description: '楽曲を保存しました。' + (publishPost ? '楽曲を公開しました。' : ''),
+      });
+  
     } catch (e) {
-        console.error("Error saving score:", e);
-        toast({
-            variant: 'destructive',
-            title: 'エラー',
-            description: '楽曲の保存に失敗しました。',
-        });
+      console.error("Error saving score:", e);
+      toast({
+        variant: 'destructive',
+        title: 'エラー',
+        description: '楽曲の保存に失敗しました。',
+      });
     }
   };
 

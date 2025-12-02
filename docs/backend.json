@@ -51,6 +51,17 @@
           "type": "string",
           "description": "Timestamp indicating when the score was created.",
           "format": "date-time"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Indicates if the post is shared publicly."
+        },
+        "tags": {
+          "type": "array",
+          "description": "User-defined tags for the post.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -96,6 +107,13 @@
           "type": "string",
           "description": "Timestamp indicating when the score was created.",
           "format": "date-time"
+        },
+        "tags": {
+          "type": "array",
+          "description": "User-defined tags for the post.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

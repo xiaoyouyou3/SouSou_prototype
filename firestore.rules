@@ -58,11 +58,18 @@ service cloud.firestore {
 
     // --- Private Post Validation ---
     function hasValidPostCreateData(userId) {
-      return request.resource.data.userId == userId;
+      // On create, ensure userId matches owner, isPublic is boolean, and tags is a list
+      return request.resource.data.userId == userId &&
+             request.resource.data.isPublic is bool &&
+             request.resource.data.tags is list;
     }
 
     function hasValidPostUpdateData() {
-      return request.resource.data.userId == resource.data.userId;
+      // On update, prevent changing userId and authorEmail, and validate new fields
+      return request.resource.data.userId == resource.data.userId &&
+             request.resource.data.authorEmail == resource.data.authorEmail &&
+             request.resource.data.isPublic is bool &&
+             request.resource.data.tags is list;
     }
     
     // --- Public Post Validation ---
@@ -94,7 +101,10 @@ service cloud.firestore {
        * @path /users/{userId}/posts/{postId}
        */
       match /posts/{postId} {
-        allow get, list, create, update, delete: if isOwner(userId);
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidPostCreateData(userId);
+        allow update: if isOwner(userId) && hasValidPostUpdateData();
+        allow delete: if isOwner(userId);
       }
     }
     
