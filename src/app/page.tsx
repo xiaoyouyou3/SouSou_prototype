@@ -7,7 +7,7 @@ import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
 import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
 import { generateBeethovenStyleMusic } from '@/ai/flows/generate-beethoven-style-music';
-import type { GenerateSheetMusicOutput } from '@/components/sousou/mood-genre-form';
+import type { GenerateSheetMusicOutput, InstrumentPart } from '@/components/sousou/mood-genre-form';
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const SEGMENT_DURATION = 15; // 15 seconds per segment
+const MIN_NOTE_DURATION = 0.05; // 50ms
 
 export default function Home() {
   const [isPending, startTransition] = useTransition();
@@ -34,6 +35,34 @@ export default function Home() {
   useEffect(() => {
     Tone.Transport.bpm.value = 120; // Default tempo
   }, []);
+
+  const validateAndCleanParts = (parts: InstrumentPart[]): InstrumentPart[] => {
+    return parts.map(part => {
+      // 1. Filter out extremely short notes
+      let cleanedNotes = (part.notes || []).filter(note => {
+        try {
+          return Tone.Time(note.duration).toSeconds() >= MIN_NOTE_DURATION;
+        } catch {
+          return false;
+        }
+      });
+  
+      // 2. Remove duplicate notes at the exact same time
+      const noteMap = new Map<string, any>();
+      cleanedNotes.forEach(note => {
+        const key = `${note.time}-${note.note}`;
+        if (!noteMap.has(key)) {
+          noteMap.set(key, note);
+        }
+      });
+  
+      return {
+        ...part,
+        notes: Array.from(noteMap.values()),
+      };
+    }).filter(part => part.notes.length > 0);
+  };
+  
 
   const handleFormSubmit = (values: FormValues) => {
     setMusicOutput(undefined);
@@ -99,22 +128,28 @@ export default function Home() {
               combinedParts[part.instrument] = [];
             }
             part.notes.forEach(note => {
-              const noteTime = Tone.Time(note.time).toSeconds();
-              const newTime = noteTime + segmentOffset;
-              combinedParts[part.instrument].push({
-                ...note,
-                time: newTime,
-              });
+              try {
+                const noteTime = Tone.Time(note.time).toSeconds();
+                const newTime = noteTime + segmentOffset;
+                combinedParts[part.instrument].push({
+                  ...note,
+                  time: newTime,
+                });
+              } catch (e) {
+                console.warn("Skipping invalid note time:", note);
+              }
             });
           });
         });
         
-        const finalParts = Array.from(instrumentNames).map(instrument => ({
+        const assembledParts: InstrumentPart[] = Array.from(instrumentNames).map(instrument => ({
             instrument,
             notes: combinedParts[instrument] || [],
         }));
+
+        const cleanedParts = validateAndCleanParts(assembledParts);
         
-        setMusicOutput({ title: finalTitle, parts: finalParts });
+        setMusicOutput({ title: finalTitle, parts: cleanedParts });
 
       } catch (e: any) {
         console.error(e);
