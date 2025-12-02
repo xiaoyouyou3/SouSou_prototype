@@ -73,8 +73,7 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
             typeof n.note === 'string' &&
             typeof n.duration === 'string' &&
             isValidTime(n.time) &&
-            isValidTime(n.duration) &&
-            Tone.Time(n.duration).toSeconds() > 0.02 // Very short notes can cause clicks
+            isValidTime(n.duration)
         ),
       }))
       .filter(part => part.notes.length > 0);
@@ -155,25 +154,15 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
         let synth: any;
         const baseVolume = -22 - (validatedParts.length > 1 ? 4 : 0);
         
-        // Define a slightly smoother envelope to prevent clicks
-        const smoothEnvelope = {
-          attack: 0.02, // Slightly longer attack
-          decay: 0.1,
-          sustain: 0.3,
-          release: 0.5, // Slightly longer release
-          attackCurve: 'exponential' as const
-        };
-
         switch (partData.instrument.toLowerCase()) {
           case 'drums':
-            synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.02, octaves: 8, oscillator: { type: 'sine' }, envelope: { ...smoothEnvelope, attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4 }, volume: baseVolume - 2 }).connect(compressor.current!);
+            synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.05, octaves: 10, oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: 'exponential' }, volume: baseVolume }).connect(compressor.current!);
             break;
           case 'bass':
-             synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { ...smoothEnvelope, release: 1 }, filterEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 1.5, baseFrequency: 60, octaves: 4 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: baseVolume }).connect(compressor.current!);
+             synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.6, release: 0.5 }, filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.5, baseFrequency: 80, octaves: 5 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: baseVolume }).connect(compressor.current!);
             break;
           default:
-            // Generic synth with smoother envelope
-            synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: smoothEnvelope, volume: baseVolume - 4 }).connect(compressor.current!);
+            synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 1 }, volume: baseVolume - 2 }).connect(compressor.current!);
             break;
         }
         synths.current.set(partData.instrument, synth);
