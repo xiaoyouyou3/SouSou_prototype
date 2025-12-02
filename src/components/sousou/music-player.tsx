@@ -2,12 +2,16 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, StopCircle, RefreshCw, Music2, Timer } from 'lucide-react';
+import { Play, Pause, StopCircle, RefreshCw, Music2, Timer, Cog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { Progress } from '../ui/progress';
+import * as JSS from 'js-synthesizer';
+import { convertPartsToMidi } from '@/lib/midi-converter';
+import { Label } from '../ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 type NoteEvent = {
   time: string | number; // Can now accept numbers from stitching
@@ -25,23 +29,39 @@ interface MusicPlayerProps {
   parts: InstrumentPart[];
 }
 
+type AudioEngine = 'tonejs' | 'jssynthesizer';
+
 const formatTime = (seconds: number) => {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = Math.floor(seconds % 60);
   return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
 };
 
+// A free, small, and decent-quality SoundFont for general MIDI playback.
+const SOUNDFONT_URL = 'https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus/sgm_plus.sf2';
+
 export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
   const { toast } = useToast();
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const [engine, setEngine] = useState<AudioEngine>('tonejs');
+  const [soundFontLoaded, setSoundFontLoaded] = useState(false);
+  const [isEngineLoading, setIsEngineLoading] = useState(true);
 
-  const synths = useRef<Map<string, Tone.PolySynth>>(new Map());
+  // Tone.js refs
+  const toneSynths = useRef<Map<string, Tone.PolySynth>>(new Map());
   const toneParts = useRef<Tone.Part[]>([]);
-  const compressor = useRef<Tone.Compressor | null>(null);
+  const toneCompressor = useRef<Tone.Compressor | null>(null);
+
+  // JS-Synthesizer refs
+  const jssAudioContext = useRef<AudioContext | null>(null);
+  const jssSynthesizer = useRef<JSS.Synthesizer | null>(null);
+  const jssAudioNode = useRef<JSS.AudioNode | null>(null);
+
   const progressAnimationRef = useRef<number>();
+  const midiData = useRef<Uint8Array | null>(null);
 
   const isValidTime = (time: string | number) => {
     try {
@@ -100,92 +120,115 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
 
   const instrumentNames = useMemo(() => validatedParts.map(p => p.instrument), [validatedParts]);
 
-  const cleanupTone = useCallback(async () => {
-    // Make sure transport is stopped before cleaning up
+  const resetState = useCallback(() => {
+    setIsPlaying(false);
+    setProgress(0);
+    setCurrentTime(0);
+    if (progressAnimationRef.current) {
+        cancelAnimationFrame(progressAnimationRef.current);
+    }
+  }, []);
+  
+  const cleanupTone = useCallback(() => {
     if (Tone.Transport.state !== 'stopped') {
         Tone.Transport.stop();
         Tone.Transport.cancel();
     }
-    
-    if (progressAnimationRef.current) {
-        cancelAnimationFrame(progressAnimationRef.current);
-    }
-    
-    // Dispose all parts and synths
     toneParts.current.forEach(p => p.dispose());
-    synths.current.forEach(s => s.dispose());
-    compressor.current?.dispose();
-
+    toneSynths.current.forEach(s => s.dispose());
+    toneCompressor.current?.dispose();
     toneParts.current = [];
-    synths.current.clear();
-    compressor.current = null;
-    
-    setIsInitialized(false);
-    setIsPlaying(false);
-    setProgress(0);
-    setCurrentTime(0);
-    console.log('Tone.js resources cleaned up and reset.');
+    toneSynths.current.clear();
+    toneCompressor.current = null;
   }, []);
+
+  const cleanupJss = useCallback(() => {
+    if (jssSynthesizer.current) {
+        jssSynthesizer.current.reset();
+        jssSynthesizer.current.close();
+        jssSynthesizer.current = null;
+    }
+    if (jssAudioNode.current) {
+        jssAudioNode.current.disconnect();
+        jssAudioNode.current.close();
+        jssAudioNode.current = null;
+    }
+    if (jssAudioContext.current && jssAudioContext.current.state !== 'closed') {
+        jssAudioContext.current.close();
+        jssAudioContext.current = null;
+    }
+  }, []);
+
+  // One cleanup to rule them all
+  const cleanupEngines = useCallback(() => {
+    cleanupTone();
+    cleanupJss();
+    resetState();
+    setIsReady(false);
+    console.log('All audio engines cleaned up.');
+  }, [cleanupTone, cleanupJss, resetState]);
   
   const updateProgress = useCallback(() => {
-    if (totalDuration > 0 && Tone.Transport.state === 'started') {
-      const currentSeconds = Tone.Transport.seconds;
-      setCurrentTime(currentSeconds);
-      setProgress((currentSeconds / totalDuration) * 100);
-      progressAnimationRef.current = requestAnimationFrame(updateProgress);
+    if (totalDuration > 0) {
+      let currentSeconds = 0;
+      let engineIsPlaying = false;
+
+      if (engine === 'tonejs' && Tone.Transport.state === 'started') {
+        currentSeconds = Tone.Transport.seconds;
+        engineIsPlaying = true;
+      } else if (engine === 'jssynthesizer' && jssSynthesizer.current?.getTick() ?? -1 > -1) {
+        const tick = jssSynthesizer.current!.getTick();
+        currentSeconds = tick / jssSynthesizer.current!.getSampleRate();
+        engineIsPlaying = currentSeconds < totalDuration;
+      }
+
+      if (engineIsPlaying) {
+        setCurrentTime(currentSeconds);
+        setProgress((currentSeconds / totalDuration) * 100);
+        progressAnimationRef.current = requestAnimationFrame(updateProgress);
+      } else {
+        if (isPlaying) {
+            handleStop();
+        }
+      }
     }
-  }, [totalDuration]);
+  }, [totalDuration, engine, isPlaying]);
 
 
   const setupTone = useCallback(async () => {
-    await cleanupTone();
-    if (validatedParts.length === 0) return;
+    setIsReady(false);
+    setIsEngineLoading(true);
+    cleanupEngines();
+    if (validatedParts.length === 0) {
+        setIsEngineLoading(false);
+        return;
+    }
 
     if (Tone.context.state !== 'running') {
       await Tone.start();
     }
-    console.log('AudioContext started');
     
-    // Create a master compressor to prevent clipping
-    compressor.current = new Tone.Compressor(-12, 4).toDestination();
+    toneCompressor.current = new Tone.Compressor(-12, 4).toDestination();
 
     validatedParts.forEach(partData => {
       let synth: any;
-      // Adjust envelopes and volumes to prevent clipping and noise
       switch (partData.instrument.toLowerCase()) {
         case 'drums':
-          synth = new Tone.PolySynth(Tone.MembraneSynth, {
-            pitchDecay: 0.02,
-            octaves: 8,
-            oscillator: { type: 'sine' },
-            envelope: { attack: 0.005, decay: 0.3, sustain: 0.01, release: 0.8, attackCurve: 'exponential' },
-            volume: -20
-          }).connect(compressor.current!);
+          synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.02, octaves: 8, oscillator: { type: 'sine' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.01, release: 0.8, attackCurve: 'exponential' }, volume: -20 }).connect(toneCompressor.current!);
           break;
         case 'bass':
-           synth = new Tone.PolySynth(Tone.MonoSynth, {
-            oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 },
-            envelope: { attack: 0.01, decay: 0.1, sustain: 0.4, release: 1 },
-            filterEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 1, baseFrequency: 60, octaves: 4 },
-            filter: { Q: 2, type: 'lowpass', rolloff: -24 },
-            volume: -22
-          }).connect(compressor.current!);
+           synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.4, release: 1 }, filterEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 1, baseFrequency: 60, octaves: 4 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: -22 }).connect(toneCompressor.current!);
           break;
-        default: // For Piano, Synth, Guitar etc.
-          synth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: 'fmsine' },
-            envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.5 },
-            volume: -26
-          }).connect(compressor.current!);
+        default:
+          synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.5 }, volume: -26 }).connect(toneCompressor.current!);
           break;
       }
-      synths.current.set(partData.instrument, synth);
+      toneSynths.current.set(partData.instrument, synth);
       
       const tonePart = new Tone.Part<NoteEvent>((time, note) => {
-        const currentSynth = synths.current.get(partData.instrument);
+        const currentSynth = toneSynths.current.get(partData.instrument);
         if (currentSynth) {
-          const notesToPlay = note.note.split(' ');
-          currentSynth.triggerAttackRelease(notesToPlay, note.duration, time);
+          currentSynth.triggerAttackRelease(note.note.split(' '), note.duration, time);
         }
       }, partData.notes).start(0);
 
@@ -194,90 +237,130 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
     });
     
     Tone.Transport.on('stop', () => {
-      if (progressAnimationRef.current) {
-        cancelAnimationFrame(progressAnimationRef.current);
-      }
-      setIsPlaying(false);
-      setProgress(0);
-      setCurrentTime(0);
+      if (progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
+      resetState();
     });
-
     Tone.Transport.on('pause', () => {
-        if (progressAnimationRef.current) {
-            cancelAnimationFrame(progressAnimationRef.current);
-        }
-        setIsPlaying(false);
+      if (progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
+      setIsPlaying(false);
     });
-
     Tone.Transport.on('start', () => {
         setIsPlaying(true);
         progressAnimationRef.current = requestAnimationFrame(updateProgress);
     });
-
     Tone.Transport.scheduleOnce(time => {
         Tone.Draw.schedule(() => {
-            if (Tone.Transport.state === 'started') {
-                Tone.Transport.stop();
-            }
+            if (Tone.Transport.state === 'started') Tone.Transport.stop();
         }, time);
     }, totalDuration);
     
-    setIsInitialized(true);
-    console.log('Tone.js setup complete with', validatedParts.length, 'parts');
+    setIsReady(true);
+    setIsEngineLoading(false);
+  }, [validatedParts, cleanupEngines, totalDuration, updateProgress, resetState]);
 
-  }, [validatedParts, cleanupTone, totalDuration, updateProgress]);
+  const setupJss = useCallback(async () => {
+    setIsReady(false);
+    setIsEngineLoading(true);
+    cleanupEngines();
+    
+    if (validatedParts.length === 0) {
+        setIsEngineLoading(false);
+        return;
+    }
+    
+    try {
+        await JSS.initialize();
+        const context = new AudioContext();
+        jssAudioContext.current = context;
 
+        const synthesizer = new JSS.Synthesizer();
+        await synthesizer.loadSoundFont(SOUNDFONT_URL);
+        jssSynthesizer.current = synthesizer;
+        setSoundFontLoaded(true);
 
+        const node = new JSS.AudioNode(context, synthesizer);
+        node.connect(context.destination);
+        jssAudioNode.current = node;
+
+        midiData.current = convertPartsToMidi(validatedParts);
+        
+        setIsReady(true);
+    } catch (error) {
+        console.error('Failed to initialize JS-Synthesizer:', error);
+        toast({
+            variant: 'destructive',
+            title: 'シンセサイザーエラー',
+            description: '音源の読み込みに失敗しました。',
+        });
+    } finally {
+        setIsEngineLoading(false);
+    }
+  }, [validatedParts, cleanupEngines, toast]);
+  
   useEffect(() => {
     // This effect now strictly handles setup and cleanup when parts change.
     if (parts && parts.length > 0) {
-      setupTone();
+      if (engine === 'tonejs') {
+        setupTone();
+      } else {
+        setupJss();
+      }
     }
     
     return () => {
-      cleanupTone();
+      cleanupEngines();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parts]);
+  }, [parts, engine]); // Re-setup when parts or engine change
 
 
   const handlePlayPause = async () => {
-    if (Tone.context.state !== 'running') {
-      console.log('Audio context not running, starting...');
-      await Tone.start();
-      console.log('Audio context started.');
-    }
+    if (!isReady || isEngineLoading) return;
     
-    if (!isInitialized) {
-      console.log('Player not initialized, setting up...');
-      await setupTone();
-      // Need a small delay to ensure setup is complete before starting
-      setTimeout(() => Tone.Transport.start(), 100);
-      return;
-    }
-    
-    if (Tone.Transport.state === 'started') {
-      Tone.Transport.pause();
-    } else {
-      Tone.Transport.start();
+    if (engine === 'tonejs') {
+        if (Tone.context.state !== 'running') await Tone.start();
+        if (Tone.Transport.state === 'started') {
+          Tone.Transport.pause();
+        } else {
+          Tone.Transport.start();
+        }
+    } else { // jssynthesizer
+        if (!jssAudioContext.current || !jssSynthesizer.current || !midiData.current) return;
+        if (jssAudioContext.current.state === 'suspended') {
+            await jssAudioContext.current.resume();
+        }
+        
+        if (isPlaying) { // Pausing
+            jssSynthesizer.current.pause();
+            setIsPlaying(false);
+            if (progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
+        } else { // Playing
+            if (currentTime > 0) { // Resuming
+                jssSynthesizer.current.resume();
+            } else { // Starting from beginning
+                await jssSynthesizer.current.play(midiData.current, false);
+            }
+            setIsPlaying(true);
+            progressAnimationRef.current = requestAnimationFrame(updateProgress);
+        }
     }
   };
 
   const handleStop = () => {
-    if (!isInitialized) return;
-    Tone.Transport.stop();
+    if (!isReady) return;
+    if (engine === 'tonejs') {
+      Tone.Transport.stop();
+    } else {
+      jssSynthesizer.current?.reset();
+      resetState();
+    }
   };
 
   const handleRestart = async () => {
-    if (!isInitialized) {
-       await handlePlayPause();
-       return;
-    }
-    if (Tone.Transport.state !== 'stopped') {
-        Tone.Transport.stop();
-    }
+    if (!isReady) return;
+    handleStop();
     // Give a slight delay for stop to process before starting
-    setTimeout(() => Tone.Transport.start(), 50);
+    setTimeout(() => handlePlayPause(), 100);
   }
   
   if (validatedParts.length === 0) return null;
@@ -319,17 +402,47 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
         </div>
 
         <div className="flex items-center justify-center space-x-4">
-          <Button onClick={handlePlayPause} size="lg" className="w-28">
+          <Button onClick={handlePlayPause} size="lg" className="w-28" disabled={!isReady || isEngineLoading}>
             {isPlaying ? <Pause /> : <Play />}
             <span className="ml-2">{isPlaying ? '一時停止' : '再生'}</span>
           </Button>
-          <Button onClick={handleStop} size="lg" variant="outline" disabled={!isInitialized || (!isPlaying && Tone.Transport.state === 'stopped')}>
+          <Button onClick={handleStop} size="lg" variant="outline" disabled={!isReady || !isPlaying}>
             <StopCircle />
           </Button>
-          <Button onClick={handleRestart} size="lg" variant="outline">
+          <Button onClick={handleRestart} size="lg" variant="outline" disabled={!isReady || isEngineLoading}>
             <RefreshCw />
           </Button>
         </div>
+
+         <div className="flex items-center justify-center gap-4 pt-4">
+            <Label htmlFor="audio-engine" className="flex items-center gap-2 text-muted-foreground">
+              <Cog className="h-4 w-4" />
+              <span>再生エンジン</span>
+            </Label>
+            <Select 
+              value={engine} 
+              onValueChange={(value) => setEngine(value as AudioEngine)}
+              disabled={isEngineLoading || isPlaying}
+            >
+              <SelectTrigger id="audio-engine" className="w-[200px]">
+                <SelectValue placeholder="エンジンを選択" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="tonejs">Tone.js (標準)</SelectItem>
+                <SelectItem value="jssynthesizer">
+                    <div className="flex items-center gap-2">
+                        <span>JS-Synthesizer</span>
+                        {engine === 'jssynthesizer' && isEngineLoading && !soundFontLoaded && <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-primary"></div> }
+                    </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+        </div>
+        {isEngineLoading && (
+            <div className="text-center text-sm text-muted-foreground">
+                {engine === 'tonejs' ? 'Tone.jsを準備中...' : '高音質音源を読み込み中...'}
+            </div>
+        )}
       </CardContent>
     </Card>
   );
