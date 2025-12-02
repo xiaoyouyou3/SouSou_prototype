@@ -8,7 +8,7 @@ import MusicPlayer from '@/components/sousou/music-player';
 import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
 import { generateBeethovenStyleMusic } from '@/ai/flows/generate-beethoven-style-music';
 import type { GenerateSheetMusicOutput, InstrumentPart } from '@/components/sousou/mood-genre-form';
-import { useUser, useAuth, useFirestore } from '@/firebase';
+import { useUser, useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { addDoc, collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
@@ -17,6 +17,39 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
 const SEGMENT_DURATION = 15; // 15 seconds per segment
+
+const validateAndCleanParts = (parts: InstrumentPart[]): InstrumentPart[] => {
+  if (!Array.isArray(parts)) return [];
+
+  const MIN_DURATION = 0.05; // 50ms
+
+  return parts.map(part => {
+    if (!part || !Array.isArray(part.notes)) {
+      return { ...part, notes: [] };
+    }
+
+    const seenTimestamps = new Set<string>();
+    const cleanedNotes = part.notes.filter(note => {
+      if (!note || typeof note.time !== 'string' || typeof note.duration !== 'string') {
+        return false;
+      }
+      // Remove notes that are too short
+      if (Tone.Time(note.duration).toSeconds() < MIN_DURATION) {
+        return false;
+      }
+      // Remove duplicate start times for the same instrument
+      const timeKey = note.time;
+      if (seenTimestamps.has(timeKey)) {
+        return false;
+      }
+      seenTimestamps.add(timeKey);
+      return true;
+    });
+
+    return { ...part, notes: cleanedNotes };
+  });
+};
+
 
 export default function Home() {
   const [isPending, startTransition] = useTransition();
@@ -138,51 +171,54 @@ export default function Home() {
   const handleSaveScore = async () => {
     if (!user || !musicOutput) return;
   
-    try {
-      const batch = writeBatch(firestore);
-  
-      // 1. Save to user's private collection
-      const userPostsCollection = collection(firestore, `users/${user.uid}/posts`);
-      const newPostRef = doc(userPostsCollection); // Create a new document reference with an auto-generated ID
-  
-      const postData = {
-        userId: user.uid,
-        authorEmail: user.email,
-        title: musicOutput.title,
-        mood: formValues.mood,
-        genre: formValues.genre,
-        tempo: formValues.tempo,
-        instrumentCount: formValues.instrumentCount,
-        feeling: formValues.feeling,
-        score: JSON.stringify(musicOutput.parts),
-        createdAt: serverTimestamp(),
-        isPublic: publishPost,
-        tags: [],
-      };
-      
-      batch.set(newPostRef, postData);
-  
-      // 2. If publish is checked, save to public collection as well
-      if (publishPost) {
-        const publicPostRef = doc(collection(firestore, 'public_posts'), newPostRef.id);
-        batch.set(publicPostRef, postData);
-      }
-  
-      await batch.commit();
-  
-      toast({
-        title: '成功',
-        description: '楽曲を保存しました。' + (publishPost ? '楽曲を公開しました。' : ''),
-      });
-  
-    } catch (e) {
-      console.error("Error saving score:", e);
-      toast({
-        variant: 'destructive',
-        title: 'エラー',
-        description: '楽曲の保存に失敗しました。',
-      });
+    const postData = {
+      userId: user.uid,
+      authorEmail: user.email,
+      title: musicOutput.title,
+      mood: formValues.mood,
+      genre: formValues.genre,
+      tempo: formValues.tempo,
+      instrumentCount: formValues.instrumentCount,
+      feeling: formValues.feeling,
+      score: JSON.stringify(musicOutput.parts),
+      createdAt: serverTimestamp(),
+      isPublic: publishPost,
+      tags: [],
+    };
+
+    const batch = writeBatch(firestore);
+    const userPostsCollection = collection(firestore, `users/${user.uid}/posts`);
+    const newPostRef = doc(userPostsCollection);
+    batch.set(newPostRef, postData);
+
+    if (publishPost) {
+      const publicPostRef = doc(collection(firestore, 'public_posts'), newPostRef.id);
+      batch.set(publicPostRef, postData);
     }
+    
+    batch.commit().then(() => {
+        toast({
+          title: '成功',
+          description: '楽曲を保存しました。' + (publishPost ? '楽曲を公開しました。' : ''),
+        });
+    }).catch(serverError => {
+        const op = 'create';
+        const permissionError = new FirestorePermissionError({
+          path: `users/${user.uid}/posts/${newPostRef.id}`,
+          operation: op,
+          requestResourceData: postData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+
+        if (publishPost) {
+            const publicPermissionError = new FirestorePermissionError({
+              path: `public_posts/${newPostRef.id}`,
+              operation: op,
+              requestResourceData: postData,
+            });
+            errorEmitter.emit('permission-error', publicPermissionError);
+        }
+    });
   };
 
   const handleLogout = async () => {

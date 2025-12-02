@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { doc, writeBatch } from 'firebase/firestore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -77,50 +77,59 @@ export function EditPostModal({ isOpen, onClose, post, onPostUpdate }: EditPostM
     if (!user || !post) return;
     setIsSubmitting(true);
 
-    try {
-      const batch = writeBatch(firestore);
-      const userPostRef = doc(firestore, `users/${user.uid}/posts`, post.id);
+    const updatedData = {
+      title: values.title,
+      isPublic: values.isPublic,
+      tags: values.tags,
+    };
+    
+    const batch = writeBatch(firestore);
+    const userPostRef = doc(firestore, `users/${user.uid}/posts`, post.id);
+    batch.update(userPostRef, updatedData);
 
-      const updatedData = {
-        title: values.title,
-        isPublic: values.isPublic,
-        tags: values.tags,
-      };
+    const publicPostRef = doc(firestore, `public_posts`, post.id);
+    if (values.isPublic) {
+      const publicPostData = { ...post, ...updatedData };
+      batch.set(publicPostRef, publicPostData);
+    } else {
+      batch.delete(publicPostRef);
+    }
 
-      batch.update(userPostRef, updatedData);
-
-      const publicPostRef = doc(firestore, `public_posts`, post.id);
-      if (values.isPublic) {
-        // If it should be public, create/update it in the public collection
-        const publicPostData = {
-          ...post,
-          ...updatedData
-        }
-        batch.set(publicPostRef, publicPostData);
-
-      } else {
-        // If it should not be public, delete it from the public collection
-        batch.delete(publicPostRef);
-      }
-
-      await batch.commit();
-
+    batch.commit().then(() => {
       toast({
         title: '成功',
         description: '楽曲情報を更新しました。',
       });
       onPostUpdate(values);
       onClose();
-    } catch (error) {
-      console.error('Error updating post:', error);
-      toast({
-        variant: 'destructive',
-        title: 'エラー',
-        description: '楽曲情報の更新に失敗しました。',
-      });
-    } finally {
       setIsSubmitting(false);
-    }
+    }).catch(serverError => {
+        // Handle user post update error
+        const userPostPermissionError = new FirestorePermissionError({
+          path: userPostRef.path,
+          operation: 'update',
+          requestResourceData: updatedData,
+        });
+        errorEmitter.emit('permission-error', userPostPermissionError);
+
+        // Handle public post operation error
+        if (values.isPublic) {
+            const publicPostPermissionError = new FirestorePermissionError({
+              path: publicPostRef.path,
+              operation: 'write', // Could be create or update, 'write' is a safe generalization
+              requestResourceData: { ...post, ...updatedData },
+            });
+            errorEmitter.emit('permission-error', publicPostPermissionError);
+        } else {
+            const publicPostPermissionError = new FirestorePermissionError({
+              path: publicPostRef.path,
+              operation: 'delete',
+            });
+            errorEmitter.emit('permission-error', publicPostPermissionError);
+        }
+
+        setIsSubmitting(false);
+    });
   };
 
   return (
