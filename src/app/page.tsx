@@ -187,7 +187,9 @@ export default function Home() {
               <div className="h-9 w-24 animate-pulse rounded-md bg-muted"></div>
             ) : user ? (
               <>
-                <span className="text-sm text-muted-foreground hidden sm:inline">{user.email}</span>
+                <Button variant="ghost" size="icon" onClick={() => router.push('/mypage')} aria-label="マイページ">
+                  <UserIcon />
+                </Button>
                 <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
                   <LogOut />
                 </Button>
