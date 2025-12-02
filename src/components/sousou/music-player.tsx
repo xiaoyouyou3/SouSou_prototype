@@ -145,12 +145,11 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
   const cleanupJss = useCallback(() => {
     if (jssSynthesizer.current) {
         jssSynthesizer.current.reset();
-        // jssSynthesizer.current.close(); // close is not available in the new version
+        // jssSynthesizer.current.close(); // This method might not exist depending on the version
         jssSynthesizer.current = null;
     }
     if (jssAudioNode.current) {
         jssAudioNode.current.disconnect();
-        // jssAudioNode.current.close(); // close is not available in the new version
         jssAudioNode.current = null;
     }
     if (jssAudioContext.current && jssAudioContext.current.state !== 'closed') {
@@ -279,8 +278,9 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
         jssSynthesizer.current = synthesizer;
         setSoundFontLoaded(true);
 
-        const node = new JSS.AudioWorkletNodeSynthesizer(context);
-        await node.loadSynthesizer(synthesizer);
+        const node = new JSS.AudioWorkletNodeSynthesizer(context, {
+          synthesizer: synthesizer,
+        });
         node.connect(context.destination);
         jssAudioNode.current = node;
 

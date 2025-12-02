@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "postinstall": "mkdir -p public && cp -r node_modules/js-synthesizer/dist/* public/"
+    "postinstall": "mkdir -p public && cp -r node_modules/js-synthesizer/dist/. public/"
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.20.0",
