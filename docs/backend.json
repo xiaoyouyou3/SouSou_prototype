@@ -25,7 +25,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Post",
       "type": "object",
-      "description": "Represents a user-generated musical score (post) in the SouSou application.",
+      "description": "Represents a user-generated musical score (post) in the SouSou application. This is stored in a user-private collection.",
       "properties": {
         "id": {
           "type": "string",
@@ -56,6 +56,52 @@
       "required": [
         "id",
         "userId",
+        "mood",
+        "genre",
+        "score",
+        "createdAt"
+      ]
+    },
+     "PublicPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PublicPost",
+      "type": "object",
+      "description": "Represents a user-generated musical score that has been made public. Stored in a top-level public collection.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PublicPost entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who created the post."
+        },
+        "authorEmail": {
+          "type": "string",
+          "description": "The email of the user who created the post. Denormalized for display purposes."
+        },
+        "mood": {
+          "type": "string",
+          "description": "The mood selected by the user."
+        },
+        "genre": {
+          "type": "string",
+          "description": "The music genre selected by the user."
+        },
+        "score": {
+          "type": "string",
+          "description": "The generated music score data (e.g., Tone.js representation)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the score was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "authorEmail",
         "mood",
         "genre",
         "score",
@@ -106,8 +152,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/public_posts/{postId}",
+        "definition": {
+          "entityName": "PublicPost",
+          "schema": {
+            "$ref": "#/backend/entities/PublicPost"
+          },
+          "description": "Stores copies of user-generated scores that have been made public. This collection is readable by anyone, but writable only by authenticated users who own the post.",
+          "params": [
+             {
+              "name": "postId",
+              "description": "The unique identifier of the public musical score."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to store user profiles and user-generated music scores (posts). It prioritizes authorization independence and simplifies security rules by leveraging path-based ownership for user data. Each user has a dedicated collection for their posts, located at `/users/{userId}/posts/{postId}`. This structure inherently enforces ownership, as only the user with the matching `userId` can access the documents within their collection. This eliminates the need for complex `get()` calls in security rules, ensuring atomicity for operations and straightforward debugging. QAPs (Rules are not Filters) is ensured as access to posts are filtered based on the userId, which is available in `request.auth.uid`."
+    "reasoning": "The Firestore data structure is designed to store user profiles and user-generated music scores (posts). It prioritizes authorization independence and simplifies security rules by leveraging path-based ownership for user data. Each user has a dedicated collection for their posts, located at `/users/{userId}/posts/{postId}`. This structure inherently enforces ownership, as only the user with the matching `userId` can access the documents within their collection. This eliminates the need for complex `get()` calls in security rules, ensuring atomicity for operations and straightforward debugging. QAPs (Rules are not Filters) is ensured as access to posts are filtered based on the userId, which is available in `request.auth.uid`. A separate top-level collection, `public_posts`, is used for scores that users choose to make public. This collection has open read access for all users, allowing for a 'discover' or 'explore' feature. Write access to `public_posts` is restricted to authenticated users, and update/delete operations are limited to the original author of the post, ensuring data integrity and ownership."
   }
 }

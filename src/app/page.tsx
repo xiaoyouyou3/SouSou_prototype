@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import * as Tone from 'tone';
-import { Music, LogOut, User as UserIcon, LogIn, Download } from 'lucide-react';
+import { Music, LogOut, User as UserIcon, LogIn, Download, Compass } from 'lucide-react';
 import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
 import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
@@ -12,8 +12,10 @@ import { useUser, useAuth, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 const SEGMENT_DURATION = 15; // 15 seconds per segment
 
@@ -24,6 +26,8 @@ export default function Home() {
   const [formValues, setFormValues] = useState<Partial<FormValues>>({});
   const [generationProgress, setGenerationProgress] = useState(0);
   const [totalSegments, setTotalSegments] = useState(0);
+  const [publishPost, setPublishPost] = useState(false);
+
 
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -136,28 +140,48 @@ export default function Home() {
     if (!user || !musicOutput) return;
 
     try {
-      const postsCollectionRef = collection(firestore, `users/${user.uid}/posts`);
-      await addDocumentNonBlocking(postsCollectionRef, {
-        userId: user.uid,
-        title: musicOutput.title,
-        mood: formValues.mood,
-        genre: formValues.genre,
-        tempo: formValues.tempo,
-        instrumentCount: formValues.instrumentCount,
-        feeling: formValues.feeling,
-        score: JSON.stringify(musicOutput.parts),
-        createdAt: serverTimestamp(),
-      });
-      toast({
-        title: '成功',
-        description: '楽曲を保存しました。',
-      });
+        const batch = writeBatch(firestore);
+
+        // 1. Save to user's private collection
+        const userPostRef = collection(firestore, `users/${user.uid}/posts`);
+        const postData = {
+            userId: user.uid,
+            authorEmail: user.email,
+            title: musicOutput.title,
+            mood: formValues.mood,
+            genre: formValues.genre,
+            tempo: formValues.tempo,
+            instrumentCount: formValues.instrumentCount,
+            feeling: formValues.feeling,
+            score: JSON.stringify(musicOutput.parts),
+            createdAt: serverTimestamp(),
+        };
+        // We use addDoc locally to get a ref, but use batch.set() for the actual operation
+        const newPostRef = addDocumentNonBlocking(userPostRef, {}); // a bit of a hack to get a ref
+        batch.set(newPostRef, postData);
+
+
+        // 2. If publish is checked, save to public collection as well
+        if (publishPost) {
+            const publicPostRef = collection(firestore, 'public_posts');
+            const newPublicPostRef = addDocumentNonBlocking(publicPostRef, {});
+            batch.set(newPublicPostRef, postData);
+        }
+
+        await batch.commit();
+
+        toast({
+            title: '成功',
+            description: '楽曲を保存しました。' + (publishPost ? '楽曲を公開しました。' : ''),
+        });
+
     } catch (e) {
-      toast({
-        variant: 'destructive',
-        title: 'エラー',
-        description: '楽曲の保存に失敗しました。',
-      });
+        console.error("Error saving score:", e);
+        toast({
+            variant: 'destructive',
+            title: 'エラー',
+            description: '楽曲の保存に失敗しました。',
+        });
     }
   };
 
@@ -170,7 +194,9 @@ export default function Home() {
     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-4xl space-y-8">
         <header className="flex w-full items-center justify-between">
-          <div/>
+          <Button variant="ghost" size="icon" onClick={() => router.push('/discover')} aria-label="発見ページ">
+              <Compass />
+          </Button>
           <div className="text-center">
             <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-4">
               <Music className="h-10 w-10 text-primary-foreground" />
@@ -228,7 +254,11 @@ export default function Home() {
           <>
             <MusicPlayer title={musicOutput.title} parts={musicOutput.parts} />
             {user && (
-              <div className="flex justify-center">
+              <div className="flex flex-col items-center justify-center gap-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox id="publish" checked={publishPost} onCheckedChange={(checked) => setPublishPost(!!checked)} />
+                  <Label htmlFor="publish" className="cursor-pointer">この楽曲を「発見」ページに公開する</Label>
+                </div>
                 <Button onClick={handleSaveScore}>
                   <Download />
                   この楽曲を保存する
