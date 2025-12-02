@@ -58,7 +58,7 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
   // JS-Synthesizer refs
   const jssAudioContext = useRef<AudioContext | null>(null);
   const jssSynthesizer = useRef<JSS.Synthesizer | null>(null);
-  const jssAudioNode = useRef<JSS.AudioNode | null>(null);
+  const jssAudioNode = useRef<JSS.AudioWorkletNodeSynthesizer | null>(null);
 
   const progressAnimationRef = useRef<number>();
   const midiData = useRef<Uint8Array | null>(null);
@@ -145,12 +145,12 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
   const cleanupJss = useCallback(() => {
     if (jssSynthesizer.current) {
         jssSynthesizer.current.reset();
-        jssSynthesizer.current.close();
+        // jssSynthesizer.current.close(); // close is not available in the new version
         jssSynthesizer.current = null;
     }
     if (jssAudioNode.current) {
         jssAudioNode.current.disconnect();
-        jssAudioNode.current.close();
+        // jssAudioNode.current.close(); // close is not available in the new version
         jssAudioNode.current = null;
     }
     if (jssAudioContext.current && jssAudioContext.current.state !== 'closed') {
@@ -212,15 +212,16 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
 
     validatedParts.forEach(partData => {
       let synth: any;
+      const baseVolume = -22 - (validatedParts.length > 1 ? 4 : 0);
       switch (partData.instrument.toLowerCase()) {
         case 'drums':
-          synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.02, octaves: 8, oscillator: { type: 'sine' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.01, release: 0.8, attackCurve: 'exponential' }, volume: -20 }).connect(toneCompressor.current!);
+          synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.02, octaves: 8, oscillator: { type: 'sine' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.01, release: 0.8, attackCurve: 'exponential' }, volume: baseVolume - 2 }).connect(toneCompressor.current!);
           break;
         case 'bass':
-           synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.4, release: 1 }, filterEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 1, baseFrequency: 60, octaves: 4 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: -22 }).connect(toneCompressor.current!);
+           synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.4, release: 1 }, filterEnvelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 1, baseFrequency: 60, octaves: 4 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: baseVolume }).connect(toneCompressor.current!);
           break;
         default:
-          synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.5 }, volume: -26 }).connect(toneCompressor.current!);
+          synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.5 }, volume: baseVolume - 4 }).connect(toneCompressor.current!);
           break;
       }
       toneSynths.current.set(partData.instrument, synth);
@@ -269,7 +270,6 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
     }
     
     try {
-        await JSS.initialize();
         const context = new AudioContext();
         jssAudioContext.current = context;
 
@@ -278,7 +278,8 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
         jssSynthesizer.current = synthesizer;
         setSoundFontLoaded(true);
 
-        const node = new JSS.AudioNode(context, synthesizer);
+        const node = new JSS.AudioWorkletNodeSynthesizer(context);
+        await node.loadSynthesizer(synthesizer);
         node.connect(context.destination);
         jssAudioNode.current = node;
 
@@ -447,3 +448,5 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
     </Card>
   );
 }
+
+    
