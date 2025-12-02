@@ -270,6 +270,7 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
     }
     
     try {
+        await JSS.Synthesizer.waitForWasmInitialized();
         const context = new AudioContext();
         jssAudioContext.current = context;
 
