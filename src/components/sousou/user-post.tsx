@@ -40,6 +40,7 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
             const instrumentMap = new Map<string, number>();
 
             parts.forEach(partData => {
+                const track = midi.addTrack();
                 let instrumentNumber = 0; // Default to acoustic grand piano
                 if (instrumentMap.has(partData.instrument)) {
                     instrumentNumber = instrumentMap.get(partData.instrument)!;
@@ -57,7 +58,6 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                     instrumentMap.set(partData.instrument, instrumentNumber);
                 }
 
-                const track = midi.addTrack();
                 track.instrument.number = instrumentNumber;
 
                 partData.notes.forEach((note: any) => {
