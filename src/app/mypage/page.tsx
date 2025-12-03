@@ -3,8 +3,8 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import * as Tone from 'tone';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Music, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
@@ -28,7 +28,6 @@ export default function MyPage() {
   }, [postsCollectionRef]);
 
   const { data: posts, isLoading: isLoadingPosts, error } = useCollection(postsQuery);
-  const [localPosts, setLocalPosts] = useState(posts);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -36,14 +35,9 @@ export default function MyPage() {
     }
   }, [user, isUserLoading, router]);
 
-  useEffect(() => {
-    setLocalPosts(posts);
-  }, [posts]);
-  
   const handlePostUpdate = (updatedPost: any) => {
-    setLocalPosts(currentPosts => 
-      currentPosts?.map(p => p.id === updatedPost.id ? { ...p, ...updatedPost } : p) || null
-    );
+    // This function is now a placeholder as useCollection handles real-time updates.
+    // However, it can be used for optimistic UI updates if needed in the future.
   };
 
   const handleCombinePosts = useCallback(async (sourcePostId: string, targetPostId: string) => {
@@ -114,15 +108,65 @@ export default function MyPage() {
             isPublic: false, // Combined posts are private by default
             tags: [...(sourcePost.tags || []), ...(targetPost.tags || [])].filter((v, i, a) => a.indexOf(v) === i), // Merge and unique tags
         };
+        
+        const newDocRef = doc(postsCollectionRef!);
+        const batch = writeBatch(firestore);
+        batch.set(newDocRef, newPostData);
 
-        await addDoc(postsCollectionRef, newPostData);
+        await batch.commit();
         
         toast({ title: '成功', description: '楽曲を結合しました。' });
-    } catch (e) {
+    } catch (e: any) {
         console.error("Failed to combine posts: ", e);
-        toast({ variant: 'destructive', title: 'エラー', description: '楽曲の結合に失敗しました。' });
+        if (e.name === 'FirebaseError') {
+             const permissionError = new FirestorePermissionError({
+                path: `users/${user.uid}/posts`,
+                operation: 'create',
+                requestResourceData: e.request,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        } else {
+            toast({ variant: 'destructive', title: 'エラー', description: `楽曲の結合に失敗しました: ${e.message}` });
+        }
     }
   }, [user, posts, firestore, postsCollectionRef, toast]);
+  
+  const handleDeletePost = useCallback(async (postToDelete: any) => {
+    if (!user) return;
+
+    try {
+        const batch = writeBatch(firestore);
+        
+        // Reference to the post in the user's private collection
+        const userPostRef = doc(firestore, `users/${user.uid}/posts`, postToDelete.id);
+        batch.delete(userPostRef);
+
+        // If the post is public, also delete it from the public collection
+        if (postToDelete.isPublic) {
+            const publicPostRef = doc(firestore, 'public_posts', postToDelete.id);
+            batch.delete(publicPostRef);
+        }
+
+        await batch.commit();
+        toast({ title: '成功', description: '楽曲を削除しました。' });
+    } catch (e: any) {
+        console.error("Failed to delete post: ", e);
+        
+        const userPostPermissionError = new FirestorePermissionError({
+          path: `users/${user.uid}/posts/${postToDelete.id}`,
+          operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', userPostPermissionError);
+
+        if (postToDelete.isPublic) {
+            const publicPostPermissionError = new FirestorePermissionError({
+              path: `public_posts/${postToDelete.id}`,
+              operation: 'delete',
+            });
+            errorEmitter.emit('permission-error', publicPostPermissionError);
+        }
+    }
+  }, [user, firestore, toast]);
 
 
   if (isUserLoading || !user) {
@@ -162,21 +206,22 @@ export default function MyPage() {
             </CardHeader>
             <CardContent>
                  {isLoadingPosts && <p>楽曲を読み込んでいます...</p>}
-                {!isLoadingPosts && localPosts && localPosts.length > 0 && (
+                {!isLoadingPosts && posts && posts.length > 0 && (
                     <div className="space-y-4">
-                        {localPosts.map((post: any) => (
+                        {posts.map((post: any) => (
                             <UserPost 
                                 key={post.id} 
                                 post={post} 
                                 onUpdate={handlePostUpdate}
                                 onCombine={handleCombinePosts}
-                                isCombineActionAvailable={(localPosts?.length || 0) > 1}
-                                otherPosts={localPosts.filter(p => p.id !== post.id)}
+                                onDelete={handleDeletePost}
+                                isCombineActionAvailable={(posts?.length || 0) > 1}
+                                otherPosts={posts.filter(p => p.id !== post.id)}
                             />
                         ))}
                     </div>
                 )}
-                {!isLoadingPosts && (!localPosts || localPosts.length === 0) && (
+                {!isLoadingPosts && (!posts || posts.length === 0) && (
                     <div className="text-center text-muted-foreground py-8">
                         <p>まだ作成した楽曲がありません。</p>
                         <Button variant="link" onClick={() => router.push('/')}>楽曲を作成しにいく</Button>

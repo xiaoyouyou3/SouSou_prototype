@@ -1,20 +1,24 @@
 'use client';
 import { useState } from 'react';
+import * as Tone from 'tone';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Download, Edit, Tag, User, Combine } from 'lucide-react';
+import { Calendar, Download, Edit, Tag, User, Combine, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Midi } from '@tonejs/midi';
 import { EditPostModal } from './edit-post-modal';
 import { CombinePostsModal } from './combine-posts-modal';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 export function UserPost({ 
     post: initialPost, 
     showAuthor = false, 
     onUpdate,
     onCombine,
+    onDelete,
     isCombineActionAvailable,
     otherPosts = []
 }: { 
@@ -22,15 +26,16 @@ export function UserPost({
     showAuthor?: boolean, 
     onUpdate?: (updatedPost: any) => void,
     onCombine?: (sourcePostId: string, targetPostId: string) => Promise<void>,
+    onDelete?: (postToDelete: any) => Promise<void>,
     isCombineActionAvailable?: boolean,
     otherPosts?: any[]
 }) {
     const [post, setPost] = useState(initialPost);
     const [parts, setParts] = useState<any[] | null>(null);
     const [isEditing, setIsEditing] = useState(false);
-    const [isCombining, setIsCombining] = useState(false);
     const [isCombineModalOpen, setIsCombineModalOpen] = useState(false);
     const [isCombiningInProgress, setIsCombiningInProgress] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
 
     const handleAccordionToggle = (isOpen: boolean) => {
@@ -81,7 +86,6 @@ export function UserPost({
 
                 partData.notes.forEach((note: any) => {
                     try {
-                        // Handle single notes and chords
                         const noteNames = note.note.split(' ');
                         noteNames.forEach((noteName: string) => {
                            track.addNote({
@@ -127,12 +131,19 @@ export function UserPost({
       setIsCombiningInProgress(false);
     };
 
+    const handleDeleteRequest = async () => {
+        if (!onDelete) return;
+        setIsDeleting(true);
+        await onDelete(post);
+        // The component will be unmounted by the parent, so no need to set isDeleting to false
+    };
+
     return (
         <>
             <Accordion type="single" collapsible onValueChange={(value) => handleAccordionToggle(!!value)}>
                 <AccordionItem value={post.id} className="border-b-0">
                     <div className="relative rounded-lg border p-4 transition-all hover:bg-muted/50">
-                        <AccordionTrigger className="py-0 pr-24">
+                        <AccordionTrigger className="py-0 pr-36">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
                                 <div className="flex flex-col">
                                     <h3 className="font-semibold text-lg text-primary">{post.title}</h3>
@@ -153,7 +164,7 @@ export function UserPost({
                                 )}
                             </div>
                         </AccordionTrigger>
-                         <div className="absolute top-4 right-12 flex items-center gap-2">
+                         <div className="absolute top-4 right-2 flex items-center gap-1">
                             {!showAuthor && (
                                 <>
                                   {isCombineActionAvailable && (
@@ -164,6 +175,27 @@ export function UserPost({
                                   <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
                                       <Edit className="h-4 w-4" />
                                   </Button>
+                                   <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" title="楽曲を削除する">
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+                                            {isDeleting ? '削除中...' : '削除'}
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                                 </>
                             )}
                             <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts} title="MIDIファイルをダウンロード">
