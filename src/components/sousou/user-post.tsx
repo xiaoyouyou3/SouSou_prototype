@@ -10,7 +10,7 @@ import { format } from 'date-fns';
 import { Midi } from '@tonejs/midi';
 import { EditPostModal } from './edit-post-modal';
 import { CombinePostsModal } from './combine-posts-modal';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
 export function UserPost({ 
