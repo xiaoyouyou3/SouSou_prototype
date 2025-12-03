@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useMemo, useCallback } from 'react';
 import * as Tone from 'tone';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, orderBy, addDoc, serverTimestamp, doc, writeBatch } from 'firebase/firestore';
+import { collection, query, orderBy, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Music, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { generateCombinedSongTitle } from '@/ai/flows/generate-combined-song-title';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
@@ -55,7 +56,6 @@ export default function MyPage() {
         const sourceParts = JSON.parse(sourcePost.score);
         const targetParts = JSON.parse(targetPost.score);
 
-        // Calculate duration of the source post
         let sourceDuration = 0;
         sourceParts.forEach((part: any) => {
             part.notes.forEach((note: any) => {
@@ -66,7 +66,6 @@ export default function MyPage() {
             });
         });
 
-        // Offset target parts
         const offsetTargetParts = targetParts.map((part: any) => ({
             ...part,
             notes: part.notes.map((note: any) => ({
@@ -75,13 +74,10 @@ export default function MyPage() {
             }))
         }));
 
-        // Merge parts
         const combinedPartsMap = new Map<string, any[]>();
-
         sourceParts.forEach((part: any) => {
             combinedPartsMap.set(part.instrument, [...(part.notes || [])]);
         });
-
         offsetTargetParts.forEach((part: any) => {
             if (combinedPartsMap.has(part.instrument)) {
                 combinedPartsMap.get(part.instrument)!.push(...(part.notes || []));
@@ -89,24 +85,27 @@ export default function MyPage() {
                 combinedPartsMap.set(part.instrument, [...(part.notes || [])]);
             }
         });
-
         const combinedParts = Array.from(combinedPartsMap.entries()).map(([instrument, notes]) => ({
             instrument,
             notes
         }));
 
-        // Create new post
+        const { newTitle } = await generateCombinedSongTitle({
+            song1: { title: sourcePost.title, mood: sourcePost.mood, genre: sourcePost.genre },
+            song2: { title: targetPost.title, mood: targetPost.mood, genre: targetPost.genre }
+        });
+
         const newPostData = {
             userId: user.uid,
             authorEmail: user.email,
-            title: `${sourcePost.title} & ${targetPost.title}`,
+            title: newTitle,
             mood: sourcePost.mood,
             genre: sourcePost.genre,
             tempo: sourcePost.tempo,
             score: JSON.stringify(combinedParts),
             createdAt: serverTimestamp(),
-            isPublic: false, // Combined posts are private by default
-            tags: [...(sourcePost.tags || []), ...(targetPost.tags || [])].filter((v, i, a) => a.indexOf(v) === i), // Merge and unique tags
+            isPublic: false,
+            tags: [...(sourcePost.tags || []), ...(targetPost.tags || [])].filter((v, i, a) => a.indexOf(v) === i),
         };
         
         const newDocRef = doc(postsCollectionRef!);
@@ -137,11 +136,9 @@ export default function MyPage() {
     try {
         const batch = writeBatch(firestore);
         
-        // Reference to the post in the user's private collection
         const userPostRef = doc(firestore, `users/${user.uid}/posts`, postToDelete.id);
         batch.delete(userPostRef);
 
-        // If the post is public, also delete it from the public collection
         if (postToDelete.isPublic) {
             const publicPostRef = doc(firestore, 'public_posts', postToDelete.id);
             batch.delete(publicPostRef);
@@ -205,7 +202,12 @@ export default function MyPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                 {isLoadingPosts && <p>楽曲を読み込んでいます...</p>}
+                 {isLoadingPosts && (
+                    <div className="flex items-center justify-center py-8">
+                        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
+                        <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
+                    </div>
+                 )}
                 {!isLoadingPosts && posts && posts.length > 0 && (
                     <div className="space-y-4">
                         {posts.map((post: any) => (

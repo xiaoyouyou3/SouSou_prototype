@@ -1,17 +1,15 @@
 'use client';
 import { useState } from 'react';
-import * as Tone from 'tone';
-import MusicPlayer from '@/components/sousou/music-player';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Download, Edit, Tag, User, Combine, Trash2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { Midi } from '@tonejs/midi';
-import { EditPostModal } from './edit-post-modal';
 import { CombinePostsModal } from './combine-posts-modal';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-
+import { EditPostModal } from './edit-post-modal';
+import MusicPlayer from '@/components/sousou/music-player';
+import { Midi } from '@tonejs/midi';
+import { Calendar, Combine, Download, Edit, Tag, Trash2, User } from 'lucide-react';
+import { format } from 'date-fns';
 
 export function UserPost({ 
     post: initialPost, 
@@ -72,11 +70,11 @@ export function UserPost({
                     switch (partData.instrument.toLowerCase()) {
                         case 'piano': instrumentNumber = 0; break;
                         case 'electric piano': instrumentNumber = 4; break;
-                        case 'synth': instrumentNumber = 81; break; // lead 2 (sawtooth)
-                        case 'guitar': instrumentNumber = 25; break; // acoustic guitar (steel)
-                        case 'bass': instrumentNumber = 33; break; // electric bass (finger)
-                        case 'drums': instrumentNumber = 118; break; // synth drum
-                        case 'pad': instrumentNumber = 89; break; // pad 2 (warm)
+                        case 'synth': instrumentNumber = 81; break;
+                        case 'guitar': instrumentNumber = 25; break;
+                        case 'bass': instrumentNumber = 33; break;
+                        case 'drums': instrumentNumber = 118; break;
+                        case 'pad': instrumentNumber = 89; break;
                         default: instrumentNumber = 0;
                     }
                     instrumentMap.set(partData.instrument, instrumentNumber);
@@ -87,12 +85,10 @@ export function UserPost({
                 partData.notes.forEach((note: any) => {
                     try {
                         const noteNames = note.note.split(' ');
-                        noteNames.forEach((noteName: string) => {
-                           track.addNote({
-                                name: noteName,
-                                time: note.time,
-                                duration: note.duration,
-                           });
+                        track.addNote({
+                            name: noteNames,
+                            time: note.time,
+                            duration: note.duration,
                         });
                     } catch (e) {
                         console.warn(`Skipping invalid note for MIDI conversion: ${note.note}`, e);
@@ -135,7 +131,6 @@ export function UserPost({
         if (!onDelete) return;
         setIsDeleting(true);
         await onDelete(post);
-        // The component will be unmounted by the parent, so no need to set isDeleting to false
     };
 
     return (
@@ -230,7 +225,7 @@ export function UserPost({
                     onPostUpdate={handlePostUpdate}
                 />
             )}
-            {!showAuthor && isCombineActionAvailable && onCombine && (
+            {!showAuthor && onCombine && (
               <CombinePostsModal
                 isOpen={isCombineModalOpen}
                 onClose={() => setIsCombineModalOpen(false)}
