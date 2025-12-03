@@ -27,8 +27,8 @@ export default function MyPage() {
     return query(postsCollectionRef, orderBy('createdAt', 'desc'));
   }, [postsCollectionRef]);
 
-  const { data: initialPosts, isLoading: isLoadingPosts, error } = useCollection(postsQuery);
-  const [posts, setPosts] = useState(initialPosts);
+  const { data: posts, isLoading: isLoadingPosts, error } = useCollection(postsQuery);
+  const [localPosts, setLocalPosts] = useState(posts);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -37,19 +37,11 @@ export default function MyPage() {
   }, [user, isUserLoading, router]);
 
   useEffect(() => {
-    setPosts(initialPosts);
-  }, [initialPosts]);
+    setLocalPosts(posts);
+  }, [posts]);
   
-  const addNewPostToList = (newPost: any) => {
-    setPosts(currentPosts => {
-      if (!currentPosts) return [newPost];
-      // Just add to the top, assuming the list is sorted by date descending
-      return [newPost, ...currentPosts];
-    });
-  };
-
   const handlePostUpdate = (updatedPost: any) => {
-    setPosts(currentPosts => 
+    setLocalPosts(currentPosts => 
       currentPosts?.map(p => p.id === updatedPost.id ? { ...p, ...updatedPost } : p) || null
     );
   };
@@ -123,10 +115,8 @@ export default function MyPage() {
             tags: [...(sourcePost.tags || []), ...(targetPost.tags || [])].filter((v, i, a) => a.indexOf(v) === i), // Merge and unique tags
         };
 
-        const docRef = await addDoc(postsCollectionRef, newPostData);
+        await addDoc(postsCollectionRef, newPostData);
         
-        addNewPostToList({ id: docRef.id, ...newPostData, createdAt: new Date() });
-
         toast({ title: '成功', description: '楽曲を結合しました。' });
     } catch (e) {
         console.error("Failed to combine posts: ", e);
@@ -172,21 +162,21 @@ export default function MyPage() {
             </CardHeader>
             <CardContent>
                  {isLoadingPosts && <p>楽曲を読み込んでいます...</p>}
-                {!isLoadingPosts && posts && posts.length > 0 && (
+                {!isLoadingPosts && localPosts && localPosts.length > 0 && (
                     <div className="space-y-4">
-                        {posts.map((post: any) => (
+                        {localPosts.map((post: any) => (
                             <UserPost 
                                 key={post.id} 
                                 post={post} 
                                 onUpdate={handlePostUpdate}
                                 onCombine={handleCombinePosts}
-                                isCombineActionAvailable={(posts?.length || 0) > 1}
-                                otherPosts={posts.filter(p => p.id !== post.id)}
+                                isCombineActionAvailable={(localPosts?.length || 0) > 1}
+                                otherPosts={localPosts.filter(p => p.id !== post.id)}
                             />
                         ))}
                     </div>
                 )}
-                {!isLoadingPosts && (!posts || posts.length === 0) && (
+                {!isLoadingPosts && (!localPosts || localPosts.length === 0) && (
                     <div className="text-center text-muted-foreground py-8">
                         <p>まだ作成した楽曲がありません。</p>
                         <Button variant="link" onClick={() => router.push('/')}>楽曲を作成しにいく</Button>
