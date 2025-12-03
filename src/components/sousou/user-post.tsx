@@ -4,15 +4,34 @@ import MusicPlayer from '@/components/sousou/music-player';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Download, Edit, Tag, User } from 'lucide-react';
+import { Calendar, Download, Edit, Tag, User, Combine } from 'lucide-react';
 import { format } from 'date-fns';
 import { Midi } from '@tonejs/midi';
 import { EditPostModal } from './edit-post-modal';
+import { CombinePostsModal } from './combine-posts-modal';
 
-export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { post: any, showAuthor?: boolean, onUpdate?: (updatedPost: any) => void }) {
+export function UserPost({ 
+    post: initialPost, 
+    showAuthor = false, 
+    onUpdate,
+    onCombine,
+    isCombineActionAvailable,
+    otherPosts = []
+}: { 
+    post: any, 
+    showAuthor?: boolean, 
+    onUpdate?: (updatedPost: any) => void,
+    onCombine?: (sourcePostId: string, targetPostId: string) => Promise<void>,
+    isCombineActionAvailable?: boolean,
+    otherPosts?: any[]
+}) {
     const [post, setPost] = useState(initialPost);
     const [parts, setParts] = useState<any[] | null>(null);
     const [isEditing, setIsEditing] = useState(false);
+    const [isCombining, setIsCombining] = useState(false);
+    const [isCombineModalOpen, setIsCombineModalOpen] = useState(false);
+    const [isCombiningInProgress, setIsCombiningInProgress] = useState(false);
+
 
     const handleAccordionToggle = (isOpen: boolean) => {
         if (isOpen && !parts) {
@@ -99,13 +118,21 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
             onUpdate(updatedPost);
         }
     };
+    
+    const handleCombineRequest = async (targetPostId: string) => {
+      if (!onCombine) return;
+      setIsCombiningInProgress(true);
+      await onCombine(post.id, targetPostId);
+      setIsCombineModalOpen(false);
+      setIsCombiningInProgress(false);
+    };
 
     return (
         <>
             <Accordion type="single" collapsible onValueChange={(value) => handleAccordionToggle(!!value)}>
                 <AccordionItem value={post.id} className="border-b-0">
                     <div className="relative rounded-lg border p-4 transition-all hover:bg-muted/50">
-                        <AccordionTrigger className="py-0">
+                        <AccordionTrigger className="py-0 pr-24">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
                                 <div className="flex flex-col">
                                     <h3 className="font-semibold text-lg text-primary">{post.title}</h3>
@@ -128,11 +155,18 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                         </AccordionTrigger>
                          <div className="absolute top-4 right-12 flex items-center gap-2">
                             {!showAuthor && (
-                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)}>
-                                    <Edit className="h-4 w-4" />
-                                </Button>
+                                <>
+                                  {isCombineActionAvailable && (
+                                     <Button variant="ghost" size="icon" onClick={() => setIsCombineModalOpen(true)} title="この曲に別の曲を結合する">
+                                        <Combine className="h-4 w-4" />
+                                    </Button>
+                                  )}
+                                  <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
+                                      <Edit className="h-4 w-4" />
+                                  </Button>
+                                </>
                             )}
-                            <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts}>
+                            <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts} title="MIDIファイルをダウンロード">
                                 <Download className="h-4 w-4" />
                             </Button>
                         </div>
@@ -163,6 +197,15 @@ export function UserPost({ post: initialPost, showAuthor = false, onUpdate }: { 
                     post={post}
                     onPostUpdate={handlePostUpdate}
                 />
+            )}
+            {!showAuthor && isCombineActionAvailable && onCombine && (
+              <CombinePostsModal
+                isOpen={isCombineModalOpen}
+                onClose={() => setIsCombineModalOpen(false)}
+                posts={otherPosts}
+                onCombine={handleCombineRequest}
+                isCombining={isCombiningInProgress}
+              />
             )}
         </>
     );
