@@ -1,19 +1,21 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Compass, Music, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Compass, Music, Search, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
-const POST_LIMIT = 20;
+const POST_LIMIT = 50;
 
 export default function DiscoverPage() {
   const firestore = useFirestore();
   const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
 
   const postsCollectionRef = useMemoFirebase(() => {
     return collection(firestore, 'public_posts');
@@ -25,6 +27,48 @@ export default function DiscoverPage() {
   }, [postsCollectionRef]);
 
   const { data: posts, isLoading: isLoadingPosts } = useCollection(postsQuery);
+
+  const filteredPosts = useMemo(() => {
+    if (!posts) return [];
+    if (!searchTerm) return posts;
+
+    const lowercasedTerm = searchTerm.toLowerCase();
+
+    return posts.filter(post => {
+      // 1. Search in title
+      if (post.title?.toLowerCase().includes(lowercasedTerm)) {
+        return true;
+      }
+      // 2. Search in authorEmail
+      if (post.authorEmail?.toLowerCase().includes(lowercasedTerm)) {
+        return true;
+      }
+      // 3. Search in genre
+      if (post.genre?.toLowerCase().includes(lowercasedTerm)) {
+        return true;
+      }
+      // 4. Search in mood
+      if (post.mood?.toLowerCase().includes(lowercasedTerm)) {
+        return true;
+      }
+      // 5. Search in tags
+      if (post.tags?.some((tag: string) => tag.toLowerCase().includes(lowercasedTerm))) {
+        return true;
+      }
+      // 6. Search in instruments
+      try {
+        const scoreParts = JSON.parse(post.score);
+        if (scoreParts.some((part: any) => part.instrument?.toLowerCase().includes(lowercasedTerm))) {
+          return true;
+        }
+      } catch (e) {
+        // Ignore if score is not valid JSON
+      }
+
+      return false;
+    });
+  }, [posts, searchTerm]);
+
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center p-4 sm:p-8">
@@ -53,6 +97,15 @@ export default function DiscoverPage() {
                     <Music />
                     みんなの楽曲
                 </CardTitle>
+                <div className="relative pt-2">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="曲名、作成者、タグ、楽器などで検索..."
+                        className="pl-10"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
             </CardHeader>
             <CardContent>
                  {isLoadingPosts && (
@@ -61,17 +114,21 @@ export default function DiscoverPage() {
                         <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
                     </div>
                  )}
-                {!isLoadingPosts && posts && posts.length > 0 && (
+                {!isLoadingPosts && filteredPosts.length > 0 && (
                     <div className="space-y-4">
-                        {posts.map((post: any) => (
+                        {filteredPosts.map((post: any) => (
                             <UserPost key={post.id} post={post} showAuthor={true} />
                         ))}
                     </div>
                 )}
-                {!isLoadingPosts && (!posts || posts.length === 0) && (
+                {!isLoadingPosts && filteredPosts.length === 0 && (
                     <div className="text-center text-muted-foreground py-8">
-                        <p>まだ公開されている楽曲がありません。</p>
-                        <Button variant="link" onClick={() => router.push('/')}>最初の楽曲を作成しにいく</Button>
+                        <p>{searchTerm ? '検索条件に一致する楽曲が見つかりませんでした。' : 'まだ公開されている楽曲がありません。'}</p>
+                        {searchTerm ? (
+                            <Button variant="link" onClick={() => setSearchTerm('')}>検索をクリア</Button>
+                        ) : (
+                            <Button variant="link" onClick={() => router.push('/')}>最初の楽曲を作成しにいく</Button>
+                        )}
                     </div>
                 )}
             </CardContent>
