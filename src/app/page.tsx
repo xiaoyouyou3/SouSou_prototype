@@ -30,24 +30,30 @@ const validateAndCleanParts = (parts: InstrumentPart[]): InstrumentPart[] => {
 
     const seenTimestamps = new Set<string>();
     const cleanedNotes = part.notes.filter(note => {
-      if (!note || typeof note.time !== 'string' || typeof note.duration !== 'string') {
+      const timeType = typeof note.time;
+      if (!note || (timeType !== 'string' && timeType !== 'number') || typeof note.duration !== 'string') {
         return false;
       }
       
-      const noteTime = Tone.Time(note.time).toSeconds();
-      if (isNaN(noteTime) || noteTime < 0) return false;
+      try {
+        const noteTime = Tone.Time(note.time).toSeconds();
+        if (isNaN(noteTime) || noteTime < 0) return false;
 
-      const noteDuration = Tone.Time(note.duration).toSeconds();
-      if (isNaN(noteDuration) || noteDuration < MIN_DURATION) {
+        const noteDuration = Tone.Time(note.duration).toSeconds();
+        if (isNaN(noteDuration) || noteDuration < MIN_DURATION) {
+          return false;
+        }
+        
+        const timeKey = `${part.instrument}-${note.time}`;
+        if (seenTimestamps.has(timeKey)) {
+          return false;
+        }
+        seenTimestamps.add(timeKey);
+        return true;
+      } catch (e) {
+        console.warn("Invalid note time or duration, skipping note:", note, e);
         return false;
       }
-      
-      const timeKey = `${part.instrument}-${note.time}`;
-      if (seenTimestamps.has(timeKey)) {
-        return false;
-      }
-      seenTimestamps.add(timeKey);
-      return true;
     });
 
     return { ...part, notes: cleanedNotes };
@@ -140,14 +146,19 @@ export default function Home() {
             }
             (part.notes || []).forEach(note => {
               try {
-                const noteTime = Tone.Time(note.time).toSeconds();
-                const newTime = noteTime + segmentOffset;
+                // IMPORTANT: When combining segments, the `time` property from the AI
+                // is relative to the start of its own segment (e.g., '0:1', '0:2.5').
+                // We need to convert it to seconds, add the segment's offset,
+                // and keep it as a number for Tone.js.
+                const noteTimeInSeconds = Tone.Time(note.time).toSeconds();
+                const absoluteTime = noteTimeInSeconds + segmentOffset;
+                
                 combinedParts[part.instrument].push({
                   ...note,
-                  time: newTime,
+                  time: absoluteTime, // Use the calculated absolute time in seconds
                 });
               } catch (e) {
-                console.warn("Skipping invalid note time:", note);
+                console.warn("Skipping invalid note time during combination:", note);
               }
             });
           });
