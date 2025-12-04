@@ -26,14 +26,14 @@ const generateProfileIconFlow = ai.defineFlow(
   },
   async (promptText) => {
     const { media } = await ai.generate({
-      model: 'googleai/gemini-pro-vision',
+      model: 'googleai/gemini-2.5-flash-image-preview',
       prompt: `Generate a visually appealing and abstract artistic profile icon. The design should be modern, clean, and suitable for a social profile. The icon should be based on the theme or name: "${promptText}". Do not include any text in the image. The output should be a circular image with a simple, pleasant background.`,
       config: {
-        // aspectRatio is not supported by gemini-pro-vision, so it's removed.
+        responseModalities: ['IMAGE'],
       }
     });
 
-    if (!media.url) {
+    if (!media?.url) {
       throw new Error('Image generation failed to return a URL.');
     }
 
