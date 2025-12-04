@@ -1,24 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useUser } from '@/firebase';
+import { useUser, useStorage } from '@/firebase';
 import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Separator } from '@/components/ui/separator';
 import { DialogContent, DialogHeader, DialogTitle, DialogDescription, Dialog, DialogFooter } from '@/components/ui/dialog';
-import { User, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { KeyRound, Eye, EyeOff, Upload, Loader2, User as UserIcon } from 'lucide-react';
 import { FirebaseError } from 'firebase/app';
 import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+
 
 const profileFormSchema = z.object({
   displayName: z.string().max(50, { message: '50文字以内で入力してください。' }).optional(),
-  photoURL: z.string().url({ message: '有効なURLを入力してください。' }).or(z.literal('')).optional(),
 });
 
 const passwordFormSchema = z.object({
@@ -34,7 +36,9 @@ type PasswordFormValues = z.infer<typeof passwordFormSchema>;
 
 export function ProfileEditor() {
   const { user } = useUser();
+  const storage = useStorage();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isProfileSubmitting, setIsProfileSubmitting] = useState(false);
   const [isPasswordSubmitting, setIsPasswordSubmitting] = useState(false);
@@ -43,12 +47,12 @@ export function ProfileEditor() {
   const [pendingPasswordForm, setPendingPasswordForm] = useState<PasswordFormValues | null>(null);
   const [reauthError, setReauthError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       displayName: user?.displayName || '',
-      photoURL: user?.photoURL || '',
     },
   });
 
@@ -56,6 +60,30 @@ export function ProfileEditor() {
     resolver: zodResolver(passwordFormSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
+  
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!event.target.files || event.target.files.length === 0 || !user || !storage) {
+      return;
+    }
+    const file = event.target.files[0];
+    setIsUploading(true);
+
+    try {
+      const imageRef = storageRef(storage, `profile-images/${user.uid}/${file.name}`);
+      const snapshot = await uploadBytes(imageRef, file);
+      const photoURL = await getDownloadURL(snapshot.ref);
+
+      await updateProfile(user, { photoURL });
+      
+      toast({ title: '成功', description: 'プロフィール画像を更新しました。' });
+       // Force a reload to reflect changes in header, etc.
+      window.location.reload();
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'エラー', description: `画像のアップロードに失敗しました: ${error.message}` });
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const onProfileSubmit = async (values: ProfileFormValues) => {
     if (!user) return;
@@ -63,7 +91,6 @@ export function ProfileEditor() {
     try {
       await updateProfile(user, {
         displayName: values.displayName,
-        photoURL: values.photoURL,
       });
       toast({ title: '成功', description: 'プロフィールを更新しました。' });
       // Force a reload to reflect changes in header, etc.
@@ -123,6 +150,44 @@ export function ProfileEditor() {
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
+          
+          <div className="space-y-2 text-center">
+            <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary">
+                <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || 'User'} />
+                <AvatarFallback>
+                    <UserIcon className="w-12 h-12" />
+                </AvatarFallback>
+            </Avatar>
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              className="hidden" 
+              accept="image/png, image/jpeg, image/gif"
+            />
+            <Button 
+                type="button" 
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()} 
+                disabled={isUploading}
+            >
+              {isUploading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  アップロード中...
+                </>
+              ) : (
+                <>
+                  <Upload className="mr-2 h-4 w-4" />
+                  画像をアップロード
+                </>
+              )}
+            </Button>
+            <p className="text-xs text-muted-foreground">PNG, JPG, GIF形式の画像を選択してください。</p>
+          </div>
+          
+          <Separator />
+          
           <Form {...profileForm}>
             <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
               <FormField
@@ -138,23 +203,8 @@ export function ProfileEditor() {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={profileForm.control}
-                name="photoURL"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>プロフィール画像URL</FormLabel>
-                    <div className="flex items-center gap-2">
-                        <FormControl>
-                          <Input placeholder="https://example.com/image.png" {...field} />
-                        </FormControl>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <Button type="submit" disabled={isProfileSubmitting}>
-                {isProfileSubmitting ? '更新中...' : 'プロフィールを更新'}
+                {isProfileSubmitting ? '更新中...' : '表示名を更新'}
               </Button>
             </form>
           </Form>
