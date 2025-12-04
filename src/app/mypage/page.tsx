@@ -6,13 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Music, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Edit, Music, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { generateCombinedSongTitle } from '@/ai/flows/generate-combined-song-title';
 import { ProfileEditor } from '@/components/sousou/profile-editor';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
@@ -203,11 +204,18 @@ export default function MyPage() {
             <p className="mt-2 text-muted-foreground">
               {user.email}
             </p>
+             <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="mt-4">
+                  <Edit className="mr-2 h-4 w-4" />
+                  プロフィールを編集
+                </Button>
+              </DialogTrigger>
+              <ProfileEditor />
+            </Dialog>
           </div>
           <div className="w-10"></div>
         </header>
-
-        <ProfileEditor />
 
         <Card>
             <CardHeader>

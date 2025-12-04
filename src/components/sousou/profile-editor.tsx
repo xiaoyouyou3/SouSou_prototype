@@ -117,15 +117,14 @@ export function ProfileEditor() {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User />
-            プロフィール設定
-          </CardTitle>
-          <CardDescription>表示名とプロフィール画像を変更できます。</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>プロフィール設定</DialogTitle>
+          <DialogDescription>
+            表示名、プロフィール画像、パスワードを変更できます。
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
           <Form {...profileForm}>
             <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
               <FormField
@@ -160,7 +159,7 @@ export function ProfileEditor() {
             </form>
           </Form>
 
-          <Separator className="my-8" />
+          <Separator className="my-4" />
 
           <div>
              <h3 className="text-lg font-medium flex items-center gap-2">
@@ -215,8 +214,8 @@ export function ProfileEditor() {
               </Button>
             </form>
           </Form>
-        </CardContent>
-      </Card>
+        </div>
+      </DialogContent>
 
       <Dialog open={isReauthDialogOpen} onOpenChange={setIsReauthDialogOpen}>
         <DialogContent>
