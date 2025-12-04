@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,11 +17,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp } from '@/firebase/non-blocking-login';
 import { FirebaseError } from 'firebase/app';
-import { Music } from 'lucide-react';
-import { useEffect } from 'react';
+import { Music, Eye, EyeOff } from 'lucide-react';
+import { onAuthStateChanged } from 'firebase/auth';
 
 const FormSchema = z.object({
   email: z.string().email({ message: '有効なメールアドレスを入力してください。' }),
@@ -32,10 +32,23 @@ type FormValues = z.infer<typeof FormSchema>;
 
 export default function LoginPage() {
   const auth = useAuth();
-  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        router.push('/');
+      } else {
+        setIsLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [auth, router]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
@@ -44,13 +57,6 @@ export default function LoginPage() {
       password: '',
     },
   });
-
-  useEffect(() => {
-    if (!isUserLoading && user) {
-      router.push('/');
-    }
-  }, [user, isUserLoading, router]);
-
 
   const handleAuthError = (error: FirebaseError) => {
     setIsSubmitting(false);
@@ -78,7 +84,7 @@ export default function LoginPage() {
     setAuthError(null);
     try {
       await initiateEmailSignUp(auth, values.email, values.password);
-      // The onAuthStateChanged listener in the provider will handle the redirect
+      // onAuthStateChanged will handle the redirect
     } catch (error) {
        if (error instanceof FirebaseError) {
          handleAuthError(error);
@@ -94,7 +100,7 @@ export default function LoginPage() {
     setAuthError(null);
     try {
       await initiateEmailSignIn(auth, values.email, values.password);
-      // The onAuthStateChanged listener in the provider will handle the redirect
+      // onAuthStateChanged will handle the redirect
     } catch (error) {
        if (error instanceof FirebaseError) {
          handleAuthError(error);
@@ -105,23 +111,23 @@ export default function LoginPage() {
     }
   };
 
-  if (isUserLoading || user) {
+  if (isLoading) {
     return (
-       <div className="flex h-screen w-full flex-col items-center justify-center">
+      <div className="flex h-screen w-full flex-col items-center justify-center">
         <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-primary"></div>
         <p className="mt-4 text-muted-foreground">読み込み中...</p>
       </div>
-    )
+    );
   }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
        <div className="mb-6 flex flex-col items-center text-center">
-         <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-3">
-           <Music className="h-8 w-8 text-primary-foreground" />
-         </div>
-         <h1 className="font-headline text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-           SouSouへようこそ
+          <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-3">
+             <img src="/logo_new.png?v=2" alt="SouSou Logo" width={32} height={32} className="mix-blend-lighten" />
+          </div>
+          <h1 className="font-headline text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+           SouSou
          </h1>
        </div>
       <Card className="w-full max-w-sm">
@@ -153,9 +159,22 @@ export default function LoginPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>パスワード</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="••••••" {...field} />
-                    </FormControl>
+                    <div className="relative">
+                      <FormControl>
+                        <Input
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="••••••"
+                          {...field}
+                        />
+                      </FormControl>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground"
+                      >
+                        {showPassword ? <EyeOff /> : <Eye />}
+                      </button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
