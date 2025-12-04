@@ -1,21 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useUser, useAuth } from '@/firebase';
 import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Separator } from '@/components/ui/separator';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { User, KeyRound, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
+import { DialogContent, DialogHeader, DialogTitle, DialogDescription, Dialog, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { User, KeyRound, Image as ImageIcon, Eye, EyeOff, WandSparkles } from 'lucide-react';
 import { FirebaseError } from 'firebase/app';
 import { Label } from '@/components/ui/label';
+import { generateProfileIcon } from '@/ai/flows/generate-profile-icon';
 
 const profileFormSchema = z.object({
   displayName: z.string().max(50, { message: '50文字以内で入力してください。' }).optional(),
@@ -45,6 +45,8 @@ export function ProfileEditor() {
   const [pendingPasswordForm, setPendingPasswordForm] = useState<PasswordFormValues | null>(null);
   const [reauthError, setReauthError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [isGeneratingIcon, startIconGeneration] = useTransition();
+
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -58,6 +60,28 @@ export function ProfileEditor() {
     resolver: zodResolver(passwordFormSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
+  
+  const handleGenerateIcon = () => {
+    const displayName = profileForm.getValues('displayName');
+    if (!displayName) {
+        toast({
+            variant: 'destructive',
+            title: 'エラー',
+            description: 'アイコンを生成するには、まず表示名を入力してください。'
+        });
+        return;
+    }
+    startIconGeneration(async () => {
+        try {
+            const imageUrl = await generateProfileIcon(displayName);
+            profileForm.setValue('photoURL', imageUrl);
+            toast({ title: '成功', description: '新しいアイコンを生成しました。' });
+        } catch (e: any) {
+            console.error(e);
+            toast({ variant: 'destructive', title: 'エラー', description: `アイコンの生成に失敗しました: ${e.message}` });
+        }
+    });
+  };
 
   const onProfileSubmit = async (values: ProfileFormValues) => {
     if (!user) return;
@@ -146,14 +170,19 @@ export function ProfileEditor() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>プロフィール画像URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://example.com/image.png" {...field} />
-                    </FormControl>
+                    <div className="flex items-center gap-2">
+                        <FormControl>
+                          <Input placeholder="https://example.com/image.png" {...field} />
+                        </FormControl>
+                        <Button type="button" variant="outline" size="icon" onClick={handleGenerateIcon} disabled={isGeneratingIcon}>
+                            <WandSparkles className={isGeneratingIcon ? 'animate-spin' : ''}/>
+                        </Button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button type="submit" disabled={isProfileSubmitting}>
+              <Button type="submit" disabled={isProfileSubmitting || isGeneratingIcon}>
                 {isProfileSubmitting ? '更新中...' : 'プロフィールを更新'}
               </Button>
             </form>

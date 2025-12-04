@@ -6,3 +6,4 @@ import '@/ai/flows/generate-sheet-music-from-mood-and-genre.ts';
 import '@/ai/flows/generate-beethoven-style-music.ts';
 import '@/ai/flows/generate-feeling-description.ts';
 import '@/ai/flows/generate-combined-song-title.ts';
+import '@/ai/flows/generate-profile-icon.ts';
