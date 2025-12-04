@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { User, KeyRound, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
 import { FirebaseError } from 'firebase/app';
+import { Label } from '@/components/ui/label';
 
 const profileFormSchema = z.object({
   displayName: z.string().max(50, { message: '50文字以内で入力してください。' }).optional(),
