@@ -11,6 +11,8 @@ import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { generateCombinedSongTitle } from '@/ai/flows/generate-combined-song-title';
+import { ProfileEditor } from '@/components/sousou/profile-editor';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
@@ -175,6 +177,12 @@ export default function MyPage() {
     );
   }
 
+  const getDisplayName = () => {
+    if (user.displayName) return user.displayName;
+    if (user.email) return user.email.split('@')[0];
+    return '匿名ユーザー';
+  }
+
   return (
     <main className="flex min-h-screen w-full flex-col items-center p-4 sm:p-8">
       <div className="w-full max-w-4xl space-y-8">
@@ -183,16 +191,23 @@ export default function MyPage() {
             <ArrowLeft />
           </Button>
           <div className="text-center">
+             <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary">
+                <AvatarImage src={user.photoURL || undefined} alt={getDisplayName()} />
+                <AvatarFallback>
+                    <UserIcon className="w-12 h-12" />
+                </AvatarFallback>
+            </Avatar>
             <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              マイページ
+              {getDisplayName()}
             </h1>
-            <p className="mt-2 flex items-center justify-center gap-2 text-muted-foreground">
-              <UserIcon className="h-4 w-4" />
+            <p className="mt-2 text-muted-foreground">
               {user.email}
             </p>
           </div>
           <div className="w-10"></div>
         </header>
+
+        <ProfileEditor />
 
         <Card>
             <CardHeader>
