@@ -6,6 +6,9 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 export const metadata: Metadata = {
   title: 'SouSou',
   description: '気分や好きなジャンルからAIで音楽を生成します。',
+  icons: {
+    icon: '/logo_new.png',
+  },
 };
 
 export default function RootLayout({
