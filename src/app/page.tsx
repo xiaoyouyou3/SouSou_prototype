@@ -316,7 +316,7 @@ export default function Home() {
         
         {musicOutput && musicOutput.parts && musicOutput.title && !isPending && (
           <>
-            <MusicPlayer title={musicOutput.title} parts={musicOutput.parts} />
+            <MusicPlayer title={musicOutput.title} parts={musicOutput.parts} mood={formValues.mood} />
             {user && (
               <div className="flex flex-col items-center justify-center gap-4">
                 <div className="flex items-center space-x-2">

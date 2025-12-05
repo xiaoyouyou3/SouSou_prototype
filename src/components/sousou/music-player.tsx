@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { Progress } from '../ui/progress';
+import { cn } from '@/lib/utils';
 
 type NoteEvent = {
   time: string | number;
@@ -23,6 +24,7 @@ type InstrumentPart = {
 interface MusicPlayerProps {
   title: string;
   parts: InstrumentPart[];
+  mood?: string;
 }
 
 const formatTime = (seconds: number) => {
@@ -31,7 +33,30 @@ const formatTime = (seconds: number) => {
   return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
 };
 
-export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
+const getMoodColors = (mood?: string) => {
+    switch (mood) {
+        case 'happy':
+            return 'bg-yellow-100/50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800/50';
+        case 'sad':
+            return 'bg-blue-100/50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800/50';
+        case 'energetic':
+            return 'bg-orange-100/50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800/50';
+        case 'calm':
+            return 'bg-green-100/50 dark:bg-green-900/20 border-green-200 dark:border-green-800/50';
+        case 'romantic':
+            return 'bg-rose-100/50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800/50';
+        case 'epic':
+            return 'bg-purple-100/50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800/50';
+        case 'mysterious':
+            return 'bg-indigo-100/50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800/50';
+        case 'uplifting':
+            return 'bg-cyan-100/50 dark:bg-cyan-900/20 border-cyan-200 dark:border-cyan-800/50';
+        default:
+            return '';
+    }
+};
+
+export default function MusicPlayer({ title, parts, mood }: MusicPlayerProps) {
   const { toast } = useToast();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -240,7 +265,7 @@ export default function MusicPlayer({ title, parts }: MusicPlayerProps) {
   if (validatedParts.length === 0) return null;
 
   return (
-    <Card className="shadow-lg">
+    <Card className={cn("shadow-lg transition-colors", getMoodColors(mood))}>
       <CardHeader>
         <CardTitle className="text-2xl font-headline">生成された楽曲</CardTitle>
         <CardDescription className="text-lg font-semibold text-primary">{title}</CardDescription>

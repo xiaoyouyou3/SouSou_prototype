@@ -208,7 +208,7 @@ export function UserPost({
                             ))}
                         </div>
                         {parts ? (
-                            <MusicPlayer title={post.title} parts={parts} />
+                            <MusicPlayer title={post.title} parts={parts} mood={post.mood} />
                         ) : (
                             <div className="flex items-center justify-center h-24">
                                 <p>楽曲を読み込み中...</p>
