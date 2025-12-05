@@ -56,38 +56,48 @@ export default function MyPage() {
     }
     
     try {
-        const sourceParts = JSON.parse(sourcePost.score);
-        const targetParts = JSON.parse(targetPost.score);
+        const sourceParts: any[] = JSON.parse(sourcePost.score);
+        const targetParts: any[] = JSON.parse(targetPost.score);
 
+        // 1. Calculate the total duration of the source song
         let sourceDuration = 0;
-        sourceParts.forEach((part: any) => {
+        sourceParts.forEach(part => {
             part.notes.forEach((note: any) => {
-                const endTime = Tone.Time(note.time).toSeconds() + Tone.Time(note.duration).toSeconds();
-                if (endTime > sourceDuration) {
-                    sourceDuration = endTime;
+                const noteEndTime = Tone.Time(note.time).toSeconds() + Tone.Time(note.duration).toSeconds();
+                if (noteEndTime > sourceDuration) {
+                    sourceDuration = noteEndTime;
                 }
             });
         });
 
-        const offsetTargetParts = targetParts.map((part: any) => ({
-            ...part,
-            notes: part.notes.map((note: any) => ({
+        // 2. Create a map of instruments from the source song
+        const combinedPartsMap = new Map<string, any[]>();
+        sourceParts.forEach(part => {
+            combinedPartsMap.set(part.instrument, [...part.notes]);
+        });
+
+        // 3. Add notes from the target song, offsetting their time
+        targetParts.forEach(part => {
+            const notesForInstrument = combinedPartsMap.get(part.instrument) || [];
+            const offsetNotes = part.notes.map((note: any) => ({
                 ...note,
                 time: Tone.Time(note.time).toSeconds() + sourceDuration
-            }))
-        }));
+            }));
+            combinedPartsMap.set(part.instrument, [...notesForInstrument, ...offsetNotes]);
+        });
+        
+        // Ensure all instruments from the target are included, even if not in source
+        targetParts.forEach(part => {
+          if (!combinedPartsMap.has(part.instrument)) {
+             const offsetNotes = part.notes.map((note: any) => ({
+                ...note,
+                time: Tone.Time(note.time).toSeconds() + sourceDuration
+            }));
+            combinedPartsMap.set(part.instrument, offsetNotes);
+          }
+        })
 
-        const combinedPartsMap = new Map<string, any[]>();
-        sourceParts.forEach((part: any) => {
-            combinedPartsMap.set(part.instrument, [...(part.notes || [])]);
-        });
-        offsetTargetParts.forEach((part: any) => {
-            if (combinedPartsMap.has(part.instrument)) {
-                combinedPartsMap.get(part.instrument)!.push(...(part.notes || []));
-            } else {
-                combinedPartsMap.set(part.instrument, [...(part.notes || [])]);
-            }
-        });
+
         const combinedParts = Array.from(combinedPartsMap.entries()).map(([instrument, notes]) => ({
             instrument,
             notes
