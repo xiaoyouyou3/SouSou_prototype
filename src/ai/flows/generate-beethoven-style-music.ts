@@ -14,6 +14,7 @@ const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
   genre: z.string().describe('The music genre selected by the user (e.g., pop, classical, jazz).'),
   tempo: z.string().describe('The desired tempo of the music (slow, normal, or fast).'),
+  instrumentCount: z.string().describe('The number of instruments to generate music for (1 to 3).'),
   feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
   duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
   segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
@@ -70,12 +71,13 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be grand and in German, and consistent across all segments.
-  Generate sheet music for piano ONLY, as that is my primary instrument.
+  The number of instruments must be strictly {{{instrumentCount}}}.
+  If instrumentCount is 1, generate sheet music for piano ONLY, as that is my primary instrument.
   
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in German.
-  2. A 'parts' key with an array containing a single instrument part for the 'Piano'. This part object must have:
-     - 'instrument': The name of the instrument, which must be 'Piano'.
+  2. A 'parts' key with an array containing the instrument parts. The length of this array must be absolutely and exactly {{{instrumentCount}}}. Each part object must have:
+     - 'instrument': The name of the instrument.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 
   The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
