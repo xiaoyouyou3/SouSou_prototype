@@ -252,7 +252,7 @@ export default function Home() {
           </Button>
           <div className="text-center">
             <div className="mb-4 inline-block">
-               <img src="/logo_new.png?v=5" alt="SouSou Logo" width={400} height={400} />
+               <img src="/logo_new.png?v=5" alt="SouSou Logo" width={200} height={200} />
             </div>
             <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
               SouSou
