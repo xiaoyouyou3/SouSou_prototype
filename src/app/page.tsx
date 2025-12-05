@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import * as Tone from 'tone';
-import { Music, LogOut, User as UserIcon, LogIn, Download, Compass } from 'lucide-react';
+import { LogOut, User as UserIcon, LogIn, Download, Compass } from 'lucide-react';
 import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
 import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
@@ -251,8 +251,8 @@ export default function Home() {
               <Compass />
           </Button>
           <div className="text-center">
-            <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-4">
-              <Music className="h-10 w-10 text-primary-foreground" />
+            <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-3">
+               <img src="/logo_new.png?v=5" alt="SouSou Logo" width={40} height={40} />
             </div>
             <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
               SouSou
