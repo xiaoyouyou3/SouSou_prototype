@@ -251,7 +251,7 @@ export default function Home() {
               <Compass />
           </Button>
           <div className="text-center">
-            <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-3">
+            <div className="mb-4 inline-block">
                <img src="/logo_new.png?v=5" alt="SouSou Logo" width={40} height={40} />
             </div>
             <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
