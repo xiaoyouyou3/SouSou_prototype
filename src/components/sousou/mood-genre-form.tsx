@@ -83,7 +83,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
   const watchedMood = form.watch('mood');
   const watchedGenre = form.watch('genre');
 
-  const handleGenerateFeeling = async () => {
+  const handleGenerateFeeling = () => {
     const { mood, genre } = form.getValues();
     if (!mood || !genre) {
       toast({
@@ -94,18 +94,19 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       return;
     }
 
-    startFeelingGeneration(async () => {
-      try {
-        const feelingText = await generateFeelingDescription({ mood, genre });
-        form.setValue('feeling', feelingText);
-      } catch (e) {
-        console.error(e);
-        toast({
-          variant: 'destructive',
-          title: 'エラー',
-          description: '気持ちの生成に失敗しました。',
+    startFeelingGeneration(() => {
+      generateFeelingDescription({ mood, genre })
+        .then(feelingText => {
+          form.setValue('feeling', feelingText);
+        })
+        .catch(e => {
+          console.error(e);
+          toast({
+            variant: 'destructive',
+            title: 'エラー',
+            description: '気持ちの生成に失敗しました。',
+          });
         });
-      }
     });
   };
 
@@ -210,7 +211,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="楽器の数を選択" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {instrumentCounts.map(({ value, label, Icon }) => (
@@ -266,7 +267,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="再生時間を選択" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {durations.map(({ value, label, Icon }) => (
