@@ -69,6 +69,7 @@ export const tempos: Option[] = [
 export const generatorTypes: Option[] = [
   { value: 'emopia-lakh', label: '感情学習AI (EMOPIA/LakhMIDI)', Icon: Heart },
   { value: 'multi-emotion', label: '感情特化AI (EMOPIA/PMEMO)', Icon: Sparkles },
+  { value: 'pmemo-lakh', label: '演奏表現AI (PMEMO/LakhMIDI)', Icon: Piano },
   { value: 'standard', label: '楽譜生成AI', Icon: BrainCircuit },
   { value: 'beethoven', label: 'ベートーベンAI', Icon: Bot },
 ];
