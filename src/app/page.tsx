@@ -17,49 +17,6 @@ import { Label } from '@/components/ui/label';
 
 const SEGMENT_DURATION = 15; // 15 seconds per segment
 
-const validateAndCleanParts = (parts: InstrumentPart[]): InstrumentPart[] => {
-  if (!Array.isArray(parts)) return [];
-
-  const MIN_DURATION = 0.05; // 50ms
-
-  return parts.map(part => {
-    if (!part || !Array.isArray(part.notes)) {
-      return { ...part, notes: [] };
-    }
-
-    const seenTimestamps = new Set<string>();
-    const cleanedNotes = part.notes.filter(note => {
-      const timeType = typeof note.time;
-      if (!note || (timeType !== 'string' && timeType !== 'number') || typeof note.duration !== 'string') {
-        return false;
-      }
-      
-      try {
-        const noteTime = Tone.Time(note.time).toSeconds();
-        if (isNaN(noteTime) || noteTime < 0) return false;
-
-        const noteDuration = Tone.Time(note.duration).toSeconds();
-        if (isNaN(noteDuration) || noteDuration < MIN_DURATION) {
-          return false;
-        }
-        
-        const timeKey = `${part.instrument}-${note.time}`;
-        if (seenTimestamps.has(timeKey)) {
-          return false;
-        }
-        seenTimestamps.add(timeKey);
-        return true;
-      } catch (e) {
-        console.warn("Invalid note time or duration, skipping note:", note, e);
-        return false;
-      }
-    });
-
-    return { ...part, notes: cleanedNotes };
-  });
-};
-
-
 export default function Home() {
   const [isPending, startTransition] = useTransition();
   const [musicOutput, setMusicOutput] = useState<GenerateSheetMusicOutput | undefined>(undefined);
@@ -164,12 +121,10 @@ export default function Home() {
           });
         });
         
-        const assembledParts: InstrumentPart[] = Array.from(instrumentNames).map(instrument => ({
+        const finalParts: InstrumentPart[] = Array.from(instrumentNames).map(instrument => ({
             instrument,
             notes: combinedParts[instrument] || [],
         }));
-
-        const finalParts = validateAndCleanParts(assembledParts);
         
         setMusicOutput({ title: finalTitle, tempo: finalTempo, parts: finalParts });
 
