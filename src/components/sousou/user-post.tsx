@@ -34,9 +34,12 @@ export function UserPost({
     const [isCombineModalOpen, setIsCombineModalOpen] = useState(false);
     const [isCombiningInProgress, setIsCombiningInProgress] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [accordionValue, setAccordionValue] = useState<string | undefined>(undefined);
 
 
-    const handleAccordionToggle = (isOpen: boolean) => {
+    const handleAccordionToggle = (value: string) => {
+        const isOpen = !!value;
+        setAccordionValue(isOpen ? value : undefined);
         if (isOpen && !parts) {
             try {
                 setParts(JSON.parse(post.score));
@@ -135,9 +138,12 @@ export function UserPost({
 
     return (
         <>
-            <Accordion type="single" collapsible onValueChange={(value) => handleAccordionToggle(!!value)}>
+            <Accordion type="single" collapsible value={accordionValue} onValueChange={handleAccordionToggle}>
                 <AccordionItem value={post.id} className="border-b-0">
-                    <div className="relative rounded-lg border p-4 transition-all hover:bg-muted/50">
+                    <div 
+                        data-state={accordionValue === post.id ? 'open' : 'closed'}
+                        className="relative rounded-lg border p-4 transition-all hover:bg-muted/50 data-[state=open]:bg-primary/20"
+                    >
                         <AccordionTrigger className="py-0 pr-36">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
                                 <div className="flex flex-col">
