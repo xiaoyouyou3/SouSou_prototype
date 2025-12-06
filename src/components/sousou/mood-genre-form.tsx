@@ -81,21 +81,22 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
 
   const watchedMood = form.watch('mood');
   const watchedGenre = form.watch('genre');
+  const watchedFeeling = form.watch('feeling');
   const { isValid } = form.formState;
 
   const handleGenerateFeeling = () => {
-    const { mood, genre } = form.getValues();
-    if (!mood || !genre) {
+    const { mood, genre, feeling } = form.getValues();
+    if (!feeling) {
       toast({
         variant: 'destructive',
         title: 'エラー',
-        description: '「気分」と「ジャンル」を選択してください。',
+        description: '「今の気持ち」を入力してからAI編集ボタンを押してください。',
       });
       return;
     }
 
     startFeelingGeneration(() => {
-      generateFeelingDescription({ mood, genre })
+      generateFeelingDescription({ mood, genre, currentFeeling: feeling })
         .then(feelingText => {
           form.setValue('feeling', feelingText, { shouldValidate: true });
         })
@@ -104,7 +105,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
           toast({
             variant: 'destructive',
             title: 'エラー',
-            description: '気持ちの生成に失敗しました。',
+            description: '気持ちの編集に失敗しました。',
           });
         });
     });
@@ -201,35 +202,6 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
-              {/*
-              <FormField
-                control={form.control}
-                name="instrumentCount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>楽器の数</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="楽器の数を選択" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {instrumentCounts.map(({ value, label, Icon }) => (
-                          <SelectItem key={value} value={value}>
-                             <div className="flex items-center gap-2">
-                              <Icon className="h-4 w-4 text-muted-foreground" />
-                              <span>{label}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              */}
             </div>
             
             <FormField
@@ -244,11 +216,11 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       variant="ghost"
                       size="sm"
                       onClick={handleGenerateFeeling}
-                      disabled={isGeneratingFeeling || !watchedMood || !watchedGenre}
+                      disabled={isGeneratingFeeling || !watchedFeeling}
                       className="gap-2"
                     >
                       <WandSparkles className="h-4 w-4" />
-                      {isGeneratingFeeling ? '生成中...' : 'AIにおまかせ'}
+                      {isGeneratingFeeling ? '編集中...' : 'AI編集'}
                     </Button>
                   </div>
                   <FormControl>
