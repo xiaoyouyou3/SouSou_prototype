@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: 'SouSou',
   description: '気分や好きなジャンルからAIで音楽を生成します。',
   icons: {
-    icon: '/logo_new_white.png',
+    icon: '/logo_new.png',
   },
 };
 
