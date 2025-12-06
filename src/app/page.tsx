@@ -5,11 +5,7 @@ import * as Tone from 'tone';
 import { LogOut, User as UserIcon, LogIn, Download, Compass } from 'lucide-react';
 import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
-import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
-import { generateBeethovenStyleMusic } from '@/ai/flows/generate-beethoven-style-music.ts';
 import { generateEmopiaStyleMusic } from '@/ai/flows/generate-emopia-style-music';
-import { generateMultiEmotionStyleMusic } from '@/ai/flows/generate-multi-emotion-style-music';
-import { generatePmemoStyleMusic } from '@/ai/flows/generate-pmemo-style-music';
 import type { GenerateSheetMusicOutput, InstrumentPart } from '@/components/sousou/mood-genre-form';
 import { useUser, useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -114,23 +110,7 @@ export default function Home() {
 
     startTransition(async () => {
       try {
-        let generator;
-        switch (values.generatorType) {
-          case 'beethoven':
-            generator = generateBeethovenStyleMusic;
-            break;
-          case 'emopia-lakh':
-            generator = generateEmopiaStyleMusic;
-            break;
-          case 'multi-emotion':
-            generator = generateMultiEmotionStyleMusic;
-            break;
-          case 'pmemo-lakh':
-            generator = generatePmemoStyleMusic;
-            break;
-          default:
-            generator = generateSheetMusicFromMoodAndGenre;
-        }
+        const generator = generateEmopiaStyleMusic;
         
         const generationPromises = Array.from({ length: numSegments }, (_, i) => {
           const promise = generator({

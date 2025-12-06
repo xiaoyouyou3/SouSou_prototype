@@ -51,7 +51,7 @@ const FormSchema = z.object({
   tempo: z.string({ required_error: 'テンポを選択してください。'}),
   instrumentCount: z.string({ required_error: '楽器の数を選択してください。'}),
   feeling: z.string().optional(),
-  generatorType: z.string({ required_error: 'AIモデルを選択してください。' }),
+  generatorType: z.string().default('emopia-lakh'),
 });
 
 export type FormValues = z.infer<typeof FormSchema>;
@@ -230,6 +230,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
               />
             </div>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {/*
                <FormField
                 control={form.control}
                 name="generatorType"
@@ -257,6 +258,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
+              */}
                <FormField
                 control={form.control}
                 name="duration"
