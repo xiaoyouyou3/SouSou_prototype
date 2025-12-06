@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { moods, genres, durations, generatorTypes, tempos, instrumentCounts } from '@/lib/sousou-data';
+import { moods, genres, durations } from '@/lib/sousou-data';
 import { WandSparkles } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { generateFeelingDescription } from '@/ai/flows/generate-feeling-description';
@@ -18,7 +18,6 @@ import { useToast } from '@/hooks/use-toast';
 export type GenerateSheetMusicInput = {
   mood: string;
   genre: string;
-  tempo: string;
   instrumentCount: string;
   feeling?: string;
   duration?: string;
@@ -40,6 +39,7 @@ export type InstrumentPart = {
 
 export type GenerateSheetMusicOutput = {
   title: string;
+  tempo: 'slow' | 'normal' | 'fast';
   parts: InstrumentPart[];
 };
 
@@ -48,7 +48,6 @@ const FormSchema = z.object({
   mood: z.string({ required_error: '気分を選択してください。' }),
   genre: z.string({ required_error: 'ジャンルを選択してください。' }),
   duration: z.string({ required_error: '再生時間を選択してください。'}),
-  tempo: z.string({ required_error: 'テンポを選択してください。'}),
   instrumentCount: z.string({ required_error: '楽器の数を選択してください。'}).default('1'),
   feeling: z.string().optional(),
   generatorType: z.string().default('emopia-lakh'),
@@ -72,7 +71,6 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       mood: 'happy',
       genre: 'pop',
       duration: '15-30',
-      tempo: 'normal',
       instrumentCount: '1',
       feeling: '',
       generatorType: 'emopia-lakh',
@@ -174,94 +172,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
-               <FormField
-                control={form.control}
-                name="tempo"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>テンポ</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="曲の速さを選択" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {tempos.map(({ value, label, Icon }) => (
-                          <SelectItem key={value} value={value}>
-                            <div className="flex items-center gap-2">
-                              <Icon className="h-4 w-4 text-muted-foreground" />
-                              <span>{label}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {/*
-               <FormField
-                control={form.control}
-                name="instrumentCount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>楽器の数</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="楽器の数を選択" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {instrumentCounts.map(({ value, label, Icon }) => (
-                          <SelectItem key={value} value={value}>
-                            <div className="flex items-center gap-2">
-                              <Icon className="h-4 w-4 text-muted-foreground" />
-                              <span>{label}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              */}
-            </div>
-            <div className="grid grid-cols-1 gap-6">
-              {/*
-               <FormField
-                control={form.control}
-                name="generatorType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>AIモデル</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="AIモデルを選択" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {generatorTypes.map(({ value, label, Icon }) => (
-                          <SelectItem key={value} value={value}>
-                            <div className="flex items-center gap-2">
-                              <Icon className="h-4 w-4 text-muted-foreground" />
-                              <span>{label}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              */}
-               <FormField
+              <FormField
                 control={form.control}
                 name="duration"
                 render={({ field }) => (
@@ -289,6 +200,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 )}
               />
             </div>
+            
             <FormField
               control={form.control}
               name="feeling"

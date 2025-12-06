@@ -14,7 +14,6 @@ import type { GenerateSheetMusicInput } from '@/components/sousou/mood-genre-for
 const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
   genre: z.string().describe('The music genre. Can be "pop", "jazz", or "omakase".'),
-  tempo: z.string().describe('The desired tempo of the music (slow, normal, or fast).'),
   instrumentCount: z.string().describe('The number of instruments to generate music for. It is fixed to "1".'),
   feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
   duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
@@ -36,6 +35,7 @@ const InstrumentPartSchema = z.object({
 
 const GenerateSheetMusicOutputSchema = z.object({
   title: z.string().describe('A creative song title based on the user\'s input. This should be consistent across all segments.'),
+  tempo: z.enum(['slow', 'normal', 'fast']).describe('The tempo chosen by the AI for the music.'),
   parts: z.array(InstrumentPartSchema).describe("An array of musical parts, one for each instrument. The number of instruments is always 1, and the instrument must be 'Piano'."),
 });
 export type GenerateSheetMusicOutput = z.infer<typeof GenerateSheetMusicOutputSchema>;
@@ -66,7 +66,8 @@ const prompt = ai.definePrompt({
   The music genre is {{{genre}}}.
   {{/ifEquals}}
 
-  The desired tempo is {{{tempo}}}.
+  You must also determine the most appropriate tempo for the music. Choose one from "slow", "normal", or "fast" based on the mood, genre, and feeling.
+  
   This is segment {{currentSegmentNumber}} of {{totalSegments}}.
 
   Focus on creating a highly expressive and emotional piece using only the piano.
@@ -83,9 +84,10 @@ const prompt = ai.definePrompt({
 
   The title of the song should be evocative, in Japanese, and consistent across all segments.
 
-  Return the title and sheet music as a valid JSON object. The JSON must contain:
+  Return the title, chosen tempo, and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
-  2. A 'parts' key with an array containing exactly one instrument part. This part object must have:
+  2. A 'tempo' key with one of the following string values: "slow", "normal", or "fast".
+  3. A 'parts' key with an array containing exactly one instrument part. This part object must have:
      - 'instrument': The name must be 'Piano'.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 

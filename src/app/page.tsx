@@ -86,21 +86,6 @@ export default function Home() {
     setFormValues(values);
     setGenerationProgress(0);
 
-    // Set tempo in Tone.js
-    switch (values.tempo) {
-      case 'slow':
-        Tone.Transport.bpm.value = 80;
-        break;
-      case 'normal':
-        Tone.Transport.bpm.value = 120;
-        break;
-      case 'fast':
-        Tone.Transport.bpm.value = 160;
-        break;
-      default:
-        Tone.Transport.bpm.value = 120;
-    }
-
     const [minDurationStr, maxDurationStr] = values.duration!.split('-');
     const minDuration = parseInt(minDurationStr, 10);
     const maxDuration = parseInt(maxDurationStr, 10);
@@ -127,14 +112,30 @@ export default function Home() {
 
         const results = await Promise.all(generationPromises);
 
-        if (!results || results.some(r => !r || !r.parts || !r.title)) {
+        if (!results || results.some(r => !r || !r.parts || !r.title || !r.tempo)) {
           setError('楽譜の一部の生成に失敗しました。もう一度お試しください。');
           return;
         }
 
         const finalTitle = results[0].title;
+        const finalTempo = results[0].tempo;
         const combinedParts: { [instrument: string]: any[] } = {};
         const instrumentNames = new Set<string>();
+
+        // Set tempo in Tone.js based on AI's decision
+        switch (finalTempo) {
+          case 'slow':
+            Tone.Transport.bpm.value = 80;
+            break;
+          case 'normal':
+            Tone.Transport.bpm.value = 120;
+            break;
+          case 'fast':
+            Tone.Transport.bpm.value = 160;
+            break;
+          default:
+            Tone.Transport.bpm.value = 120;
+        }
 
         results.forEach((result, segmentIndex) => {
           const segmentOffset = segmentIndex * SEGMENT_DURATION;
@@ -170,7 +171,7 @@ export default function Home() {
 
         const finalParts = validateAndCleanParts(assembledParts);
         
-        setMusicOutput({ title: finalTitle, parts: finalParts });
+        setMusicOutput({ title: finalTitle, tempo: finalTempo, parts: finalParts });
 
       } catch (e: any) {
         console.error(e);
@@ -193,7 +194,7 @@ export default function Home() {
       title: musicOutput.title,
       mood: formValues.mood,
       genre: formValues.genre,
-      tempo: formValues.tempo,
+      tempo: musicOutput.tempo,
       instrumentCount: formValues.instrumentCount,
       feeling: formValues.feeling,
       generatorType: formValues.generatorType,
