@@ -124,7 +124,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
        <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-3">
-             <img src="/logo_new_white.png" alt="SouSou Logo" width={32} height={32} />
+             <img src="/logo_new.png" alt="SouSou Logo" width={32} height={32} />
           </div>
           <h1 className="font-headline text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
            SouSou
