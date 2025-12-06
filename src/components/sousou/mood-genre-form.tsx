@@ -69,8 +69,8 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
   const form = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      mood: '',
-      genre: '',
+      mood: 'happy',
+      genre: 'pop',
       duration: '15-30',
       tempo: 'normal',
       instrumentCount: '1',
@@ -83,7 +83,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
   const watchedMood = form.watch('mood');
   const watchedGenre = form.watch('genre');
 
-  const handleGenerateFeeling = () => {
+  const handleGenerateFeeling = async () => {
     const { mood, genre } = form.getValues();
     if (!mood || !genre) {
       toast({
