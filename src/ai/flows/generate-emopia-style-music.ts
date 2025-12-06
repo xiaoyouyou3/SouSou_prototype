@@ -15,7 +15,7 @@ const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
   genre: z.string().describe('The music genre. Can be "pop", "jazz", or "omakase".'),
   instrumentCount: z.string().describe('The number of instruments to generate music for. It is fixed to "1".'),
-  feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
+  feeling: z.string().describe('A text describing the user\'s current feeling.'),
   duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
   segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
   totalSegments: z.number().optional().describe('The total number of segments that will be generated for the whole song.'),
@@ -97,9 +97,7 @@ const prompt = ai.definePrompt({
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
   Mood: {{{mood}}}
-  {{#if feeling}}
   Feeling: {{{feeling}}}
-  {{/if}}
   `,
 });
 

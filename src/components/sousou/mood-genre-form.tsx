@@ -19,7 +19,7 @@ export type GenerateSheetMusicInput = {
   mood: string;
   genre: string;
   instrumentCount: string;
-  feeling?: string;
+  feeling: string;
   duration?: string;
   segmentIndex?: number;
   totalSegments?: number;
@@ -49,7 +49,7 @@ const FormSchema = z.object({
   genre: z.string({ required_error: 'ジャンルを選択してください。' }),
   duration: z.string({ required_error: '再生時間を選択してください。'}),
   instrumentCount: z.string({ required_error: '楽器の数を選択してください。'}).default('1'),
-  feeling: z.string().optional(),
+  feeling: z.string().min(1, { message: '今の気持ちを入力してください。' }),
   generatorType: z.string().default('emopia-lakh'),
 });
 
@@ -207,7 +207,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center justify-between">
-                    <FormLabel>今の気持ち（オプション）</FormLabel>
+                    <FormLabel>今の気持ち</FormLabel>
                     <Button
                       type="button"
                       variant="ghost"
