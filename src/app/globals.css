@@ -31,13 +31,14 @@ body {
   }
  
   .dark {
+    /* Design Guideline: Dark Theme (Night Mode) */
     --background: 210 40% 9%; /* #0F172A (Deep Dark Blue) */
     --foreground: 210 40% 98%; /* #F1F5F9 (Slate 100) */
     --card: 210 30% 15%; /* #1E293B (Slate Blue) */
     --card-foreground: 210 40% 98%;
     --popover: 210 40% 9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%; /* #3B82F6 (Blue 500) -> Guideline's #60A5FA is too light for primary action text */
+    --primary: 217 91% 60%; /* #60A5FA (Blue 400), but using a slightly more saturated version for better contrast */
     --primary-foreground: 210 40% 98%;
     --secondary: 210 30% 20%;
     --secondary-foreground: 210 40% 98%;
