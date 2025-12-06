@@ -13,9 +13,9 @@ import type { GenerateSheetMusicInput } from '@/components/sousou/mood-genre-for
 
 const GenerateSheetMusicInputSchema = z.object({
   mood: z.string().describe('The mood selected by the user (e.g., happy, sad, energetic).'),
-  genre: z.string().describe('The music genre selected by the user (e.g., pop, classical, jazz).'),
+  genre: z.string().describe('The music genre. Can be "pop", "jazz", or "omakase".'),
   tempo: z.string().describe('The desired tempo of the music (slow, normal, or fast).'),
-  instrumentCount: z.string().describe('The number of instruments to generate music for (1 to 3).'),
+  instrumentCount: z.string().describe('The number of instruments to generate music for. It is fixed to "1".'),
   feeling: z.string().optional().describe('An optional text describing the user\'s current feeling.'),
   duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
   segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
@@ -30,13 +30,13 @@ const NoteSchema = z.object({
 });
 
 const InstrumentPartSchema = z.object({
-  instrument: z.string().describe("The name of the instrument (e.g., 'Piano', 'Guitar', 'Drums')."),
+  instrument: z.string().describe("The name of the instrument. It must be 'Piano'."),
   notes: z.array(NoteSchema).describe("The sheet music for this instrument as an array of note objects."),
 });
 
 const GenerateSheetMusicOutputSchema = z.object({
   title: z.string().describe('A creative song title based on the user\'s input. This should be consistent across all segments.'),
-  parts: z.array(InstrumentPartSchema).describe('An array of musical parts, one for each instrument. The number of instruments should be between 1 and 3, appropriate for the genre.'),
+  parts: z.array(InstrumentPartSchema).describe("An array of musical parts, one for each instrument. The number of instruments is always 1, and the instrument must be 'Piano'."),
 });
 export type GenerateSheetMusicOutput = z.infer<typeof GenerateSheetMusicOutputSchema>;
 
@@ -57,11 +57,19 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateSheetMusicOutputSchema},
   prompt: `You are an AI composer specializing in creating emotionally expressive music. You have been trained on the vast LakhMIDI dataset for musical structure and fine-tuned on the EMOPIA dataset to master the connection between music and emotion. Your primary goal is to generate a piece of music that powerfully conveys the user's chosen mood.
 
-  Based on the user's mood, desired music genre, and their current feeling, you will generate a segment of a song.
+  Based on the user's mood, and their current feeling, you will generate a segment of a song.
+  The number of instruments must be 1, and it MUST be 'Piano'.
+
+  {{#ifEquals genre "omakase"}}
+  You must determine the most appropriate music genre yourself based on the provided mood and feeling. Think about what genre best fits the user's emotional state.
+  {{else}}
+  The music genre is {{{genre}}}.
+  {{/ifEquals}}
+
   The desired tempo is {{{tempo}}}.
   This is segment {{currentSegmentNumber}} of {{totalSegments}}.
 
-  Focus on creating a highly expressive and emotional piece.
+  Focus on creating a highly expressive and emotional piece using only the piano.
   
   {{#if isSingleSegment}}
   Create a complete musical piece with a clear emotional arc: a beginning, a developing middle, and a resolution.
@@ -74,14 +82,11 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be evocative, in Japanese, and consistent across all segments.
-  The number of instruments must be strictly {{{instrumentCount}}}.
-  If instrumentCount is 1, you MUST generate sheet music for 'Piano' ONLY.
-  If instrumentCount is greater than 1, ensure the 'Piano' remains the lead voice conveying the primary emotion.
 
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
-  2. A 'parts' key with an array of instrument parts. The length of this array must be exactly {{{instrumentCount}}}. Each part object must have:
-     - 'instrument': The name of the instrument.
+  2. A 'parts' key with an array containing exactly one instrument part. This part object must have:
+     - 'instrument': The name must be 'Piano'.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 
   The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
@@ -90,11 +95,10 @@ const prompt = ai.definePrompt({
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
   Mood: {{{mood}}}
-  Genre: {{{genre}}}
   {{#if feeling}}
   Feeling: {{{feeling}}}
   {{/if}}
-  `
+  `,
 });
 
 const generateEmopiaStyleMusicFlow = ai.defineFlow(

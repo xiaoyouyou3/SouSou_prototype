@@ -33,7 +33,7 @@ type Note = {
   duration: string;
 };
 
-type InstrumentPart = {
+export type InstrumentPart = {
   instrument: string;
   notes: Note[];
 };
@@ -49,7 +49,7 @@ const FormSchema = z.object({
   genre: z.string({ required_error: 'ジャンルを選択してください。' }),
   duration: z.string({ required_error: '再生時間を選択してください。'}),
   tempo: z.string({ required_error: 'テンポを選択してください。'}),
-  instrumentCount: z.string({ required_error: '楽器の数を選択してください。'}),
+  instrumentCount: z.string({ required_error: '楽器の数を選択してください。'}).default('1'),
   feeling: z.string().optional(),
   generatorType: z.string().default('emopia-lakh'),
 });

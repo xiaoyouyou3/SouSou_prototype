@@ -4,18 +4,15 @@ import {
   Frown,
   Zap,
   Cloud,
-  Sunrise,
-  Moon,
   Heart,
+  Moon,
+  Sunrise,
+  Castle,
   BrainCircuit,
-  Rocket,
   Guitar,
   Piano,
-  Drum,
-  Waves,
   Sparkles,
-  Leaf,
-  Castle,
+  HelpCircle,
   Clock3,
   Clock,
   Bot,
@@ -46,13 +43,8 @@ export const moods: Option[] = [
 
 export const genres: Option[] = [
   { value: 'pop', label: 'ポップ', Icon: Sparkles },
-  { value: 'classical', label: 'クラシック', Icon: Piano },
   { value: 'jazz', label: 'ジャズ', Icon: Guitar },
-  { value: 'rock', label: 'ロック', Icon: Drum },
-  { value: 'electronic', label: 'エレクトロニック', Icon: BrainCircuit },
-  { value: 'ambient', label: 'アンビエント', Icon: Waves },
-  { value: 'lo-fi', label: 'ローファイ', Icon: Leaf },
-  { value: 'sci-fi', label: 'SF', Icon: Rocket },
+  { value: 'omakase', label: 'おまかせ', Icon: HelpCircle },
 ];
 
 export const durations: Option[] = [
