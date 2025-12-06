@@ -318,3 +318,5 @@ export default function MusicPlayer({ title, parts, mood }: MusicPlayerProps) {
     </Card>
   );
 }
+
+    
