@@ -10,6 +10,30 @@ import MusicPlayer from '@/components/sousou/music-player';
 import { Midi } from '@tonejs/midi';
 import { Calendar, Combine, Download, Edit, Tag, Trash2, User } from 'lucide-react';
 import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+
+const getMoodColors = (mood?: string) => {
+    switch (mood) {
+        case 'happy':
+            return 'bg-yellow-100/50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800/50';
+        case 'sad':
+            return 'bg-blue-100/50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800/50';
+        case 'energetic':
+            return 'bg-orange-100/50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800/50';
+        case 'calm':
+            return 'bg-green-100/50 dark:bg-green-900/20 border-green-200 dark:border-green-800/50';
+        case 'romantic':
+            return 'bg-rose-100/50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800/50';
+        case 'epic':
+            return 'bg-purple-100/50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800/50';
+        case 'mysterious':
+            return 'bg-indigo-100/50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800/50';
+        case 'uplifting':
+            return 'bg-cyan-100/50 dark:bg-cyan-900/20 border-cyan-200 dark:border-cyan-800/50';
+        default:
+            return 'border-border';
+    }
+};
 
 export function UserPost({ 
     post: initialPost, 
@@ -142,7 +166,10 @@ export function UserPost({
                 <AccordionItem value={post.id} className="border-b-0">
                     <div 
                         data-state={accordionValue === post.id ? 'open' : 'closed'}
-                        className="relative rounded-lg border p-4 transition-all hover:bg-muted/50 data-[state=open]:bg-primary/20"
+                        className={cn(
+                            "relative rounded-lg border p-4 transition-all hover:bg-muted/50 data-[state=open]:bg-primary/20",
+                            getMoodColors(post.mood)
+                        )}
                     >
                         <AccordionTrigger className="py-0 pr-36">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
