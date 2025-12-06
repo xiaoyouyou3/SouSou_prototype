@@ -97,6 +97,7 @@ const prompt = ai.definePrompt({
 
   The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
   Ensure the music is rich in feeling, implicitly using dynamics and articulation through note placement, velocity (implied), and duration to express the specified mood. The result should be more than just notes; it should be a performance.
+  Most importantly, ensure there are no long periods of silence, especially for more than 1 second. The music should be continuous within this segment.
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
   Mood: {{{mood}}}
