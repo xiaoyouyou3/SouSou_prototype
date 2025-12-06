@@ -8,6 +8,7 @@ import MusicPlayer from '@/components/sousou/music-player';
 import { generateSheetMusicFromMoodAndGenre } from '@/ai/flows/generate-sheet-music-from-mood-and-genre';
 import { generateBeethovenStyleMusic } from '@/ai/flows/generate-beethoven-style-music.ts';
 import { generateEmopiaStyleMusic } from '@/ai/flows/generate-emopia-style-music';
+import { generateMultiEmotionStyleMusic } from '@/ai/flows/generate-multi-emotion-style-music';
 import type { GenerateSheetMusicOutput, InstrumentPart } from '@/components/sousou/mood-genre-form';
 import { useUser, useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -119,6 +120,9 @@ export default function Home() {
             break;
           case 'emopia-lakh':
             generator = generateEmopiaStyleMusic;
+            break;
+          case 'multi-emotion':
+            generator = generateMultiEmotionStyleMusic;
             break;
           default:
             generator = generateSheetMusicFromMoodAndGenre;
