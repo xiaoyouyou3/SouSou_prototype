@@ -268,7 +268,7 @@ export default function MusicPlayer({ title, parts, mood }: MusicPlayerProps) {
     <Card className={cn("shadow-lg transition-colors", getMoodColors(mood))}>
       <CardHeader>
         <CardTitle className="text-2xl font-headline">生成された楽曲</CardTitle>
-        <CardDescription className="text-lg font-semibold text-primary">{title}</CardDescription>
+        <CardDescription className="text-lg font-semibold">{title}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="w-full overflow-x-auto rounded-lg border bg-background/50 p-4">
