@@ -8,9 +8,10 @@ import { CombinePostsModal } from './combine-posts-modal';
 import { EditPostModal } from './edit-post-modal';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Midi } from '@tonejs/midi';
-import { Calendar, Combine, Download, Edit, Tag, Trash2, User } from 'lucide-react';
+import { Calendar, Combine, Download, Edit, Tag, Trash2, User, Bot, WandSparkles } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { generatorTypes } from '@/lib/sousou-data';
 
 const getMoodColors = (mood?: string) => {
     switch (mood) {
@@ -77,6 +78,10 @@ export function UserPost({
         if (!post.authorEmail) return '匿名ユーザー';
         return post.authorEmail.split('@')[0];
     };
+    
+    const generatorTypeInfo = generatorTypes.find(gt => gt.value === post.generatorType);
+    const GeneratorIcon = generatorTypeInfo?.Icon || Bot;
+
 
     const handleDownloadMidi = () => {
         if (!parts) return;
@@ -174,7 +179,7 @@ export function UserPost({
                         <AccordionTrigger className="py-0 pr-36">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
                                 <div className="flex flex-col">
-                                    <h3 className="font-semibold text-lg text-primary">{post.title}</h3>
+                                    <h3 className="font-semibold text-lg">{post.title}</h3>
                                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                                         <Calendar className="h-4 w-4" />
                                         {post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}
@@ -232,13 +237,27 @@ export function UserPost({
                         </div>
                     </div>
                     <AccordionContent className="p-4">
-                        <div className="flex flex-wrap gap-2 mb-4">
-                            <Badge variant="secondary">{post.genre}</Badge>
-                            <Badge variant="secondary">{post.mood}</Badge>
-                            <Badge variant="secondary">{post.tempo}</Badge>
-                            {post.tags && post.tags.map((tag: string) => (
-                               <Badge key={tag} variant="outline"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>
-                            ))}
+                        <div className="mb-4 space-y-3">
+                             <div className="flex flex-wrap gap-2">
+                                <Badge variant="secondary">{post.genre}</Badge>
+                                <Badge variant="secondary">{post.mood}</Badge>
+                                <Badge variant="secondary">{post.tempo}</Badge>
+                                {generatorTypeInfo && (
+                                    <Badge variant="outline" className="gap-1.5">
+                                        <GeneratorIcon className="h-3 w-3" />
+                                        {generatorTypeInfo.label}
+                                    </Badge>
+                                )}
+                                {post.tags && post.tags.map((tag: string) => (
+                                   <Badge key={tag} variant="outline"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>
+                                ))}
+                            </div>
+                            {post.feeling && (
+                                <blockquote className="mt-2 border-l-2 pl-6 italic text-muted-foreground">
+                                    <WandSparkles className="inline-block h-4 w-4 mr-2" />
+                                    {post.feeling}
+                                </blockquote>
+                            )}
                         </div>
                         {parts ? (
                             <MusicPlayer title={post.title} parts={parts} mood={post.mood} />

@@ -216,6 +216,7 @@ export default function Home() {
       tempo: formValues.tempo,
       instrumentCount: formValues.instrumentCount,
       feeling: formValues.feeling,
+      generatorType: formValues.generatorType,
       score: JSON.stringify(musicOutput.parts),
       createdAt: serverTimestamp(),
       isPublic: publishPost,
