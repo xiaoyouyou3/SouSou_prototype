@@ -75,7 +75,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       tempo: 'normal',
       instrumentCount: '1',
       feeling: '',
-      generatorType: 'standard',
+      generatorType: 'emopia-lakh',
       ...defaultValues,
     },
   });
@@ -210,7 +210,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="楽器の数を選択" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
                         {instrumentCounts.map(({ value, label, Icon }) => (
@@ -266,7 +266,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="再生時間を選択" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
                         {durations.map(({ value, label, Icon }) => (
