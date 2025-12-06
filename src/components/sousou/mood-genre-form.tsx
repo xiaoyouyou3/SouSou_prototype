@@ -48,7 +48,7 @@ const FormSchema = z.object({
   mood: z.string({ required_error: '気分を選択してください。' }),
   genre: z.string({ required_error: 'ジャンルを選択してください。' }),
   duration: z.string({ required_error: '再生時間を選択してください。'}),
-  instrumentCount: z.string({ required_error: '楽器の数を選択してください。'}).default('1'),
+  instrumentCount: z.string().default('1'),
   feeling: z.string().min(1, { message: '今の気持ちを入力してください。' }),
   generatorType: z.string().default('emopia-lakh'),
 });
@@ -76,10 +76,12 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       generatorType: 'emopia-lakh',
       ...defaultValues,
     },
+    mode: 'onChange',
   });
 
   const watchedMood = form.watch('mood');
   const watchedGenre = form.watch('genre');
+  const { isValid } = form.formState;
 
   const handleGenerateFeeling = () => {
     const { mood, genre } = form.getValues();
@@ -95,7 +97,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
     startFeelingGeneration(() => {
       generateFeelingDescription({ mood, genre })
         .then(feelingText => {
-          form.setValue('feeling', feelingText);
+          form.setValue('feeling', feelingText, { shouldValidate: true });
         })
         .catch(e => {
           console.error(e);
@@ -199,6 +201,35 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
+              {/*
+              <FormField
+                control={form.control}
+                name="instrumentCount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>楽器の数</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="楽器の数を選択" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {instrumentCounts.map(({ value, label, Icon }) => (
+                          <SelectItem key={value} value={value}>
+                             <div className="flex items-center gap-2">
+                              <Icon className="h-4 w-4 text-muted-foreground" />
+                              <span>{label}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              */}
             </div>
             
             <FormField
@@ -231,7 +262,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={isGenerating || isGeneratingFeeling} className="w-full">
+            <Button type="submit" disabled={isGenerating || isGeneratingFeeling || !isValid} className="w-full">
               <WandSparkles className="mr-2 h-4 w-4" />
               {isGenerating ? '作曲中...' : '作曲する'}
             </Button>
