@@ -119,7 +119,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
               <FormField
                 control={form.control}
                 name="mood"
@@ -201,6 +201,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
+              {/*
                <FormField
                 control={form.control}
                 name="instrumentCount"
@@ -228,8 +229,9 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                   </FormItem>
                 )}
               />
+              */}
             </div>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6">
               {/*
                <FormField
                 control={form.control}

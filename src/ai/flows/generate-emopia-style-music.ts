@@ -61,7 +61,7 @@ const prompt = ai.definePrompt({
   The desired tempo is {{{tempo}}}.
   This is segment {{currentSegmentNumber}} of {{totalSegments}}.
 
-  Focus on creating a highly expressive and emotional piece. Piano should be the central instrument, especially if only one instrument is requested, to reflect the style of the EMOPIA dataset.
+  Focus on creating a highly expressive and emotional piece.
   
   {{#if isSingleSegment}}
   Create a complete musical piece with a clear emotional arc: a beginning, a developing middle, and a resolution.
@@ -74,7 +74,9 @@ const prompt = ai.definePrompt({
   {{/if}}
 
   The title of the song should be evocative, in Japanese, and consistent across all segments.
-  The number of instruments must be strictly {{{instrumentCount}}}. If using multiple instruments, ensure the Piano remains the lead voice conveying the primary emotion.
+  The number of instruments must be strictly {{{instrumentCount}}}.
+  If instrumentCount is 1, you MUST generate sheet music for 'Piano' ONLY.
+  If instrumentCount is greater than 1, ensure the 'Piano' remains the lead voice conveying the primary emotion.
 
   Return the title and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
