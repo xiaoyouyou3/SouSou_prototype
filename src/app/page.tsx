@@ -2,18 +2,18 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import * as Tone from 'tone';
-import { LogOut, User as UserIcon, LogIn, Download, Compass, Clapperboard } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
 import { generateEmopiaStyleMusic } from '@/ai/flows/generate-emopia-style-music';
 import type { GenerateSheetMusicOutput } from '@/components/sousou/mood-genre-form';
-import { useUser, useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { useRouter } from 'next/navigation';
+import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { addDoc, collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { AppHeader } from '@/components/sousou/app-header';
 
 export default function Home() {
   const [isPending, startTransition] = useTransition();
@@ -23,10 +23,8 @@ export default function Home() {
   const [publishPost, setPublishPost] = useState(false);
 
 
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
+  const { user } = useUser();
   const firestore = useFirestore();
-  const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -140,94 +138,57 @@ export default function Home() {
     });
   };
 
-  const handleLogout = async () => {
-    await auth.signOut();
-    router.push('/');
-  };
-
   return (
-    <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8">
-      <div className="w-full max-w-4xl space-y-8">
-        <header className="flex w-full items-center justify-between">
-          <div className="flex items-center gap-2 self-start">
-             <Button variant="ghost" size="icon" onClick={() => router.push('/discover')} aria-label="発見ページ">
-                 <Compass />
-             </Button>
-             <Button variant="ghost" size="icon" onClick={() => router.push('/feed')} aria-label="フィード画面">
-                 <Clapperboard />
-             </Button>
-          </div>
-          <div className="text-center">
-            <div className="mb-4 inline-block">
-               <img src="/logo_new.png" alt="SouSou Logo" width={200} height={200} />
+    <div className="flex h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex flex-grow flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
+        <div className="w-full max-w-4xl space-y-8">
+            <div className="text-center">
+              <p className="mt-4 text-lg text-muted-foreground">
+                気分や好きなジャンルから、あなただけのメロディーを奏でよう。
+              </p>
             </div>
-            <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              SouSou
-            </h1>
-            <p className="mt-4 text-lg text-muted-foreground">
-              気分や好きなジャンルから、あなただけのメロディーを奏でよう。
-            </p>
-          </div>
-          <div className="flex items-center gap-2 self-start">
-            {isUserLoading ? (
-              <div className="h-9 w-24 animate-pulse rounded-md bg-muted"></div>
-            ) : user ? (
-              <>
-                <Button variant="ghost" size="icon" onClick={() => router.push('/mypage')} aria-label="マイページ">
-                  <UserIcon />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
-                  <LogOut />
-                </Button>
-              </>
-            ) : (
-              <Button onClick={() => router.push('/login')}>
-                <LogIn />
-                ログイン
-              </Button>
-            )}
-          </div>
-        </header>
+            
+          <MoodGenreForm 
+            defaultValues={formValues} 
+            isGenerating={isPending} 
+            onSubmit={handleFormSubmit} 
+          />
 
-        <MoodGenreForm 
-          defaultValues={formValues} 
-          isGenerating={isPending} 
-          onSubmit={handleFormSubmit} 
-        />
-
-        {isPending && (
-            <div className="flex flex-col items-center justify-center rounded-lg border bg-card p-8 text-center shadow-sm">
-                <div className="flex items-center space-x-2 text-muted-foreground">
-                    <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-primary"></div>
-                    <span>傑作を生成中です...</span>
-                </div>
-            </div>
-        )}
-
-        {error && !isPending && (
-          <div className="rounded-lg border border-destructive/50 bg-card p-8 text-center text-destructive shadow-sm">
-            <p>{error}</p>
-          </div>
-        )}
-        
-        {musicOutput && musicOutput.parts && musicOutput.title && !isPending && (
-          <>
-            <MusicPlayer title={musicOutput.title} parts={musicOutput.parts} mood={formValues.mood} />
-            {user && (
-              <div className="flex flex-col items-center justify-center gap-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox id="publish" checked={publishPost} onCheckedChange={(checked) => setPublishPost(!!checked)} />
-                  <Label htmlFor="publish" className="cursor-pointer">この楽曲を「発見」ページに公開する</Label>
-                </div>
-                <Button onClick={handleSaveScore}>
-                  <Download />
-                  この楽曲を保存する
-                </Button>
+          {isPending && (
+              <div className="flex flex-col items-center justify-center rounded-lg border bg-card p-8 text-center shadow-sm">
+                  <div className="flex items-center space-x-2 text-muted-foreground">
+                      <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-primary"></div>
+                      <span>傑作を生成中です...</span>
+                  </div>
               </div>
-            )}
-          </>
-        )}
-      </div>
-    </main>
+          )}
+
+          {error && !isPending && (
+            <div className="rounded-lg border border-destructive/50 bg-card p-8 text-center text-destructive shadow-sm">
+              <p>{error}</p>
+            </div>
+          )}
+          
+          {musicOutput && musicOutput.parts && musicOutput.title && !isPending && (
+            <>
+              <MusicPlayer title={musicOutput.title} parts={musicOutput.parts} mood={formValues.mood} />
+              {user && (
+                <div className="flex flex-col items-center justify-center gap-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="publish" checked={publishPost} onCheckedChange={(checked) => setPublishPost(!!checked)} />
+                    <Label htmlFor="publish" className="cursor-pointer">この楽曲を「発見」ページに公開する</Label>
+                  </div>
+                  <Button onClick={handleSaveScore}>
+                    <Download />
+                    この楽曲を保存する
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

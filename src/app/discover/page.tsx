@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Compass, Music, Search, Clapperboard } from 'lucide-react';
+import { Compass, Music, Search } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { AppHeader } from '@/components/sousou/app-header';
 
 const POST_LIMIT = 50;
 
@@ -121,13 +122,11 @@ export default function DiscoverPage() {
 
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center p-4 sm:p-8">
-      <div className="w-full max-w-4xl space-y-8">
-        <header className="flex w-full items-center justify-between">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/')} aria-label="ホームに戻る">
-            <ArrowLeft />
-          </Button>
-          <div className="text-center">
+    <div className="flex h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto">
+        <div className="w-full max-w-4xl space-y-8">
+          <header className="text-center">
              <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-4">
               <Compass className="h-10 w-10 text-primary-foreground" />
             </div>
@@ -137,61 +136,58 @@ export default function DiscoverPage() {
             <p className="mt-2 text-muted-foreground">
                 他のユーザーが作成した楽曲を聴いてみよう
             </p>
-          </div>
-           <Button variant="ghost" size="icon" onClick={() => router.push('/feed')} aria-label="フィード画面">
-              <Clapperboard />
-          </Button>
-        </header>
+          </header>
 
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Music />
-                    みんなの楽曲
-                </CardTitle>
-                <div className="relative pt-2">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                        placeholder="曲名、作成者、タグ、楽器などで検索..."
-                        className="pl-10"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-            </CardHeader>
-            <CardContent>
-                 {isLoadingPosts && (
-                    <div className="flex items-center justify-center py-8">
-                        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-                        <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
-                    </div>
-                 )}
-                {!isLoadingPosts && filteredPosts.length > 0 && (
-                    <div className="space-y-4">
-                        {filteredPosts.map((post: any) => (
-                            <UserPost 
-                                key={post.id} 
-                                post={post} 
-                                showAuthor={true}
-                                onLikeToggle={() => handleLikeToggle(post)}
-                            />
-                        ))}
-                    </div>
-                )}
-                {!isLoadingPosts && filteredPosts.length === 0 && (
-                    <div className="text-center text-muted-foreground py-8">
-                        <p>{searchTerm ? '検索条件に一致する楽曲が見つかりませんでした。' : 'まだ公開されている楽曲がありません。'}</p>
-                        {searchTerm ? (
-                            <Button variant="link" onClick={() => setSearchTerm('')}>検索をクリア</Button>
-                        ) : (
-                            <Button variant="link" onClick={() => router.push('/')}>最初の楽曲を作成しにいく</Button>
-                        )}
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+          <Card>
+              <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                      <Music />
+                      みんなの楽曲
+                  </CardTitle>
+                  <div className="relative pt-2">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input 
+                          placeholder="曲名、作成者、タグ、楽器などで検索..."
+                          className="pl-10"
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                  </div>
+              </CardHeader>
+              <CardContent>
+                  {isLoadingPosts && (
+                      <div className="flex items-center justify-center py-8">
+                          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
+                          <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
+                      </div>
+                  )}
+                  {!isLoadingPosts && filteredPosts.length > 0 && (
+                      <div className="space-y-4">
+                          {filteredPosts.map((post: any) => (
+                              <UserPost 
+                                  key={post.id} 
+                                  post={post} 
+                                  showAuthor={true}
+                                  onLikeToggle={() => handleLikeToggle(post)}
+                              />
+                          ))}
+                      </div>
+                  )}
+                  {!isLoadingPosts && filteredPosts.length === 0 && (
+                      <div className="text-center text-muted-foreground py-8">
+                          <p>{searchTerm ? '検索条件に一致する楽曲が見つかりませんでした。' : 'まだ公開されている楽曲がありません。'}</p>
+                          {searchTerm ? (
+                              <Button variant="link" onClick={() => setSearchTerm('')}>検索をクリア</Button>
+                          ) : (
+                              <Button variant="link" onClick={() => router.push('/')}>最初の楽曲を作成しにいく</Button>
+                          )}
+                      </div>
+                  )}
+              </CardContent>
+          </Card>
 
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }

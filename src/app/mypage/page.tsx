@@ -6,14 +6,15 @@ import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, doc, writeBatch, serverTimestamp, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Edit, Music, User as UserIcon } from 'lucide-react';
+import { Edit, Music, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { generateCombinedSongTitle } from '@/ai/flows/generate-combined-song-title';
 import { ProfileEditor } from '@/components/sousou/profile-editor';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
+import { AppHeader } from '@/components/sousou/app-header';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
@@ -244,13 +245,11 @@ export default function MyPage() {
   }
 
   return (
-    <main className="flex min-h-screen w-full flex-col items-center p-4 sm:p-8">
-      <div className="w-full max-w-4xl space-y-8">
-        <header className="flex w-full items-center justify-between">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/')} aria-label="ホームに戻る">
-            <ArrowLeft />
-          </Button>
-          <div className="text-center">
+    <div className="flex h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto">
+        <div className="w-full max-w-4xl space-y-8">
+          <header className="text-center">
              <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary">
                 <AvatarImage src={user.photoURL || undefined} alt={getDisplayName()} />
                 <AvatarFallback>
@@ -272,55 +271,54 @@ export default function MyPage() {
               </DialogTrigger>
               <ProfileEditor />
             </Dialog>
-          </div>
-          <div className="w-10"></div>
-        </header>
+          </header>
 
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Music />
-                    作成した楽曲
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                 {isLoadingPosts && (
-                    <div className="flex items-center justify-center py-8">
-                        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-                        <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
-                    </div>
-                 )}
-                {!isLoadingPosts && posts && posts.length > 0 && (
-                    <div className="space-y-4">
-                        {posts.map((post: any) => (
-                            <UserPost 
-                                key={post.id} 
-                                post={post} 
-                                onUpdate={handlePostUpdate}
-                                onCombine={handleCombinePosts}
-                                onDelete={handleDeletePost}
-                                onLikeToggle={handleLikeToggle}
-                                isCombineActionAvailable={(posts?.length || 0) > 1}
-                                otherPosts={posts.filter(p => p.id !== post.id)}
-                            />
-                        ))}
-                    </div>
-                )}
-                {!isLoadingPosts && (!posts || posts.length === 0) && (
-                    <div className="text-center text-muted-foreground py-8">
-                        <p>まだ作成した楽曲がありません。</p>
-                        <Button variant="link" onClick={() => router.push('/')}>楽曲を作成しにいく</Button>
-                    </div>
-                )}
-                 {error && (
-                    <div className="text-center text-destructive py-8">
-                        <p>楽曲の読み込み中にエラーが発生しました。</p>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+          <Card>
+              <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                      <Music />
+                      作成した楽曲
+                  </CardTitle>
+              </CardHeader>
+              <CardContent>
+                  {isLoadingPosts && (
+                      <div className="flex items-center justify-center py-8">
+                          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
+                          <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
+                      </div>
+                  )}
+                  {!isLoadingPosts && posts && posts.length > 0 && (
+                      <div className="space-y-4">
+                          {posts.map((post: any) => (
+                              <UserPost 
+                                  key={post.id} 
+                                  post={post} 
+                                  onUpdate={handlePostUpdate}
+                                  onCombine={handleCombinePosts}
+                                  onDelete={handleDeletePost}
+                                  onLikeToggle={handleLikeToggle}
+                                  isCombineActionAvailable={(posts?.length || 0) > 1}
+                                  otherPosts={posts.filter(p => p.id !== post.id)}
+                              />
+                          ))}
+                      </div>
+                  )}
+                  {!isLoadingPosts && (!posts || posts.length === 0) && (
+                      <div className="text-center text-muted-foreground py-8">
+                          <p>まだ作成した楽曲がありません。</p>
+                          <Button variant="link" onClick={() => router.push('/')}>楽曲を作成しにいく</Button>
+                      </div>
+                  )}
+                  {error && (
+                      <div className="text-center text-destructive py-8">
+                          <p>楽曲の読み込み中にエラーが発生しました。</p>
+                      </div>
+                  )}
+              </CardContent>
+          </Card>
 
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }
