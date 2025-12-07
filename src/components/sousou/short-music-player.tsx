@@ -237,8 +237,8 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   };
   
   const navLinks = [
+    { href: '/', label: 'フィード', icon: Clapperboard },
     { href: '/discover', label: '発見', icon: Compass },
-    { href: '/shorts', label: 'Shorts', icon: Clapperboard },
     { href: '/generate', label: '音楽生成', icon: SquarePen },
     { href: '/mypage', label: 'マイページ', icon: UserCircle },
   ];
@@ -255,9 +255,6 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
                         {isMuted ? <VolumeX /> : <Volume2 />}
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={onNext} className="text-white/90 hover:bg-white/10 hover:text-white">
-                        <SkipForward />
                     </Button>
                    {isUserLoading ? (
                       <div className="h-9 w-9 animate-pulse rounded-full bg-white/20"></div>
@@ -308,6 +305,9 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                     {Tone.Transport.state === 'started' ? <Pause /> : <Play />}
                     <span className="ml-2">{Tone.Transport.state === 'started' ? '一時停止' : '再生'}</span>
                 </Button>
+                <Button variant="ghost" size="icon" onClick={onNext} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full">
+                    <SkipForward className="w-8 h-8" />
+                </Button>
                 <Button onClick={handleLikeToggle} disabled={!user || isLikeProcessing} size="lg" variant="outline" className="bg-transparent text-white border-white/50 hover:bg-white/10 hover:text-white">
                     <Heart className={cn("transition-colors", isLiked ? "fill-red-500 text-red-500" : "")} />
                     <span className="ml-2">{likeCount}</span>
@@ -330,7 +330,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                   onClick={() => router.push(link.href)}
                   className={cn(
                     "flex h-auto flex-col items-center justify-center gap-1 p-2",
-                    "text-muted-foreground"
+                    "text-muted-foreground",
                   )}
                 >
                   <Icon className="h-6 w-6" />
@@ -345,7 +345,10 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                 variant="ghost"
                 size="sm"
                 onClick={handleLogout}
-                className="flex h-auto flex-col items-center justify-center gap-1 p-2 text-muted-foreground"
+                className={cn(
+                  "flex h-auto flex-col items-center justify-center gap-1 p-2",
+                  "text-muted-foreground"
+                )}
               >
                 <LogOut className="h-6 w-6" />
                 <span className="text-xs">ログアウト</span>
@@ -355,7 +358,10 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push('/login')}
-                className="flex h-auto flex-col items-center justify-center gap-1 p-2 text-muted-foreground"
+                className={cn(
+                  "flex h-auto flex-col items-center justify-center gap-1 p-2",
+                  "text-muted-foreground"
+                )}
               >
                 <LogIn className="h-6 w-6" />
                 <span className="text-xs">ログイン</span>
