@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CombinePostsModal } from './combine-posts-modal';
@@ -124,27 +124,25 @@ export function UserPost({
                             getMoodColors(post.mood)
                         )}
                     >
-                        <div className="flex items-center justify-between">
-                            <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
-                                <div className="flex flex-col pr-28">
-                                    <h3 className="font-semibold text-lg">{post.title}</h3>
-                                    <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                                        <Calendar className="h-4 w-4" />
-                                        {post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}
-                                    </div>
-                                </div>
-                                {showAuthor ? (
-                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                        <User className="h-4 w-4" />
-                                        <span>{getAuthorDisplayName()}</span>
-                                    </div>
-                                ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                             <div className="flex-1 pr-28 min-w-[200px]">
+                                <h3 className="font-semibold text-lg">{post.title}</h3>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
                                     <div className="flex items-center gap-2">
-                                        {post.isPublic && <Badge variant="outline" className="border-green-500 text-green-500">公開中</Badge>}
+                                        <Calendar className="h-4 w-4" />
+                                        <span>{post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}</span>
                                     </div>
-                                )}
+                                    {showAuthor ? (
+                                        <div className="flex items-center gap-2">
+                                            <User className="h-4 w-4" />
+                                            <span>{getAuthorDisplayName()}</span>
+                                        </div>
+                                    ) : (
+                                        post.isPublic && <Badge variant="outline" className="border-green-500 text-green-500">公開中</Badge>
+                                    )}
+                                </div>
                             </div>
-
+                            
                              <div className="absolute top-4 right-2 flex items-center gap-1">
                                 {user && onLikeToggle && (
                                     <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
@@ -187,7 +185,7 @@ export function UserPost({
                                     </>
                                 )}
                                 <AccordionTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="p-2" onClick={(e) => e.stopPropagation()}>
+                                    <Button variant="ghost" size="icon" className="p-2">
                                         <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
                                     </Button>
                                 </AccordionTrigger>
