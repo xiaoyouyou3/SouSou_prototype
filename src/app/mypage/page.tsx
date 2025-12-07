@@ -16,15 +16,19 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { AppHeader } from '@/components/sousou/app-header';
 import { MuteButton } from '@/components/sousou/mute-button';
+import { Accordion } from '@/components/ui/accordion';
 
-const MemoizedUserPost = React.memo(forwardRef((props: any, ref) => <UserPost {...props} ref={ref} />));
-MemoizedUserPost.displayName = 'MemoizedUserPost';
+type PostRef = {
+    stopPlayer: () => void;
+};
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [openPostId, setOpenPostId] = useState<string | undefined>(undefined);
+  const postRefs = useRef<Record<string, PostRef | null>>({});
   
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -234,6 +238,13 @@ export default function MyPage() {
 
     }, [user, firestore, toast]);
 
+    const handleAccordionToggle = (postId: string) => {
+        if (openPostId && openPostId !== postId) {
+            postRefs.current[openPostId]?.stopPlayer();
+        }
+        setOpenPostId(postId === openPostId ? undefined : postId);
+    };
+
   if (isUserLoading || !user) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center">
@@ -293,11 +304,19 @@ export default function MyPage() {
                       </div>
                   )}
                   {!isLoadingPosts && posts && posts.length > 0 && (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                       <Accordion 
+                            type="single" 
+                            collapsible 
+                            className="w-full space-y-4"
+                            value={openPostId}
+                            onValueChange={handleAccordionToggle}
+                        >
                           {posts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
-                                  post={post} 
+                                  ref={(el) => postRefs.current[post.id] = el}
+                                  post={post}
+                                  value={post.id}
                                   onUpdate={handlePostUpdate}
                                   onCombine={handleCombinePosts}
                                   onDelete={handleDeletePost}
@@ -306,7 +325,7 @@ export default function MyPage() {
                                   otherPosts={posts.filter(p => p.id !== post.id)}
                               />
                           ))}
-                      </div>
+                      </Accordion>
                   )}
                   {!isLoadingPosts && (!posts || posts.length === 0) && (
                       <div className="text-center text-muted-foreground py-8">
@@ -328,3 +347,5 @@ export default function MyPage() {
     </div>
   );
 }
+
+    

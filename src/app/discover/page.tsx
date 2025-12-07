@@ -13,11 +13,13 @@ import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/sousou/app-header';
 import * as Tone from 'tone';
 import { MuteButton } from '@/components/sousou/mute-button';
+import { Accordion } from '@/components/ui/accordion';
 
 const POST_LIMIT = 50;
 
-const MemoizedUserPost = React.memo(forwardRef((props: any, ref) => <UserPost {...props} ref={ref} />));
-MemoizedUserPost.displayName = 'MemoizedUserPost';
+type PostRef = {
+    stopPlayer: () => void;
+};
 
 export default function DiscoverPage() {
   const firestore = useFirestore();
@@ -25,6 +27,8 @@ export default function DiscoverPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
+  const [openPostId, setOpenPostId] = useState<string | undefined>(undefined);
+  const postRefs = useRef<Record<string, PostRef | null>>({});
   
   const postsCollectionRef = useMemoFirebase(() => {
     return collection(firestore, 'public_posts');
@@ -77,6 +81,15 @@ export default function DiscoverPage() {
       return false;
     });
   }, [posts, searchTerm]);
+  
+  const handleAccordionToggle = (postId: string) => {
+    // If a post was open and it's not the one we are opening now, stop it
+    if (openPostId && openPostId !== postId) {
+      postRefs.current[openPostId]?.stopPlayer();
+    }
+    // Set the new open post, or undefined if it was closed
+    setOpenPostId(postId === openPostId ? undefined : postId);
+  };
 
   const handleLikeToggle = useCallback(async (post: any) => {
     if (!user) {
@@ -167,16 +180,24 @@ export default function DiscoverPage() {
                       </div>
                   )}
                   {!isLoadingPosts && filteredPosts.length > 0 && (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <Accordion 
+                        type="single" 
+                        collapsible 
+                        className="w-full space-y-4"
+                        value={openPostId}
+                        onValueChange={handleAccordionToggle}
+                      >
                           {filteredPosts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
-                                  post={post} 
+                                  ref={(el) => postRefs.current[post.id] = el}
+                                  post={post}
+                                  value={post.id}
                                   showAuthor={true}
                                   onLikeToggle={() => handleLikeToggle(post)}
                               />
                           ))}
-                      </div>
+                      </Accordion>
                   )}
                   {!isLoadingPosts && filteredPosts.length === 0 && (
                       <div className="text-center text-muted-foreground py-8">
@@ -196,3 +217,5 @@ export default function DiscoverPage() {
     </div>
   );
 }
+
+    

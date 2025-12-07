@@ -1,6 +1,10 @@
 'use client';
 import React, { useState, useRef, useImperativeHandle } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { 
+    AccordionContent, 
+    AccordionItem, 
+    AccordionTrigger 
+} from '@/components/ui/accordion';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +16,6 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { generatorTypes } from '@/lib/sousou-data';
 import { useUser } from '@/firebase';
-
 
 const getMoodColors = (mood?: string) => {
     switch (mood) {
@@ -37,8 +40,22 @@ const getMoodColors = (mood?: string) => {
     }
 };
 
-export const UserPost = React.forwardRef(({ 
+export const UserPost = React.forwardRef<
+    { stopPlayer: () => void },
+    { 
+        post: any, 
+        value: string,
+        showAuthor?: boolean, 
+        onUpdate?: (updatedPost: any) => void,
+        onCombine?: (sourcePostId: string, targetPostId: string) => Promise<void>,
+        onDelete?: (postToDelete: any) => Promise<void>,
+        onLikeToggle?: (postToLike: any, isPublic: boolean) => Promise<void>,
+        isCombineActionAvailable?: boolean,
+        otherPosts?: any[],
+    }
+>(({ 
     post, 
+    value,
     showAuthor = false, 
     onUpdate,
     onCombine,
@@ -46,15 +63,6 @@ export const UserPost = React.forwardRef(({
     onLikeToggle,
     isCombineActionAvailable,
     otherPosts = [],
-}: { 
-    post: any, 
-    showAuthor?: boolean, 
-    onUpdate?: (updatedPost: any) => void,
-    onCombine?: (sourcePostId: string, targetPostId: string) => Promise<void>,
-    onDelete?: (postToDelete: any) => Promise<void>,
-    onLikeToggle?: (postToLike: any, isPublic: boolean) => Promise<void>,
-    isCombineActionAvailable?: boolean,
-    otherPosts?: any[],
 }, ref) => {
     const { user } = useUser();
     const [isEditing, setIsEditing] = useState(false);
@@ -66,12 +74,9 @@ export const UserPost = React.forwardRef(({
 
     useImperativeHandle(ref, () => ({
       stopPlayer: () => {
-        if (musicPlayerRef.current) {
-          musicPlayerRef.current.stop();
-        }
+        musicPlayerRef.current?.stop();
       }
     }));
-    
 
     const hasLiked = user && post.likedBy?.includes(user.uid);
 
@@ -122,11 +127,11 @@ export const UserPost = React.forwardRef(({
     
     return (
         <>
-            <Card className={cn("transition-all", getMoodColors(post.mood))}>
-                <CardHeader>
-                    <div className="flex justify-between items-start">
-                        <div className="flex-1 pr-4">
-                            <CardTitle className="text-xl mb-1">{post.title}</CardTitle>
+            <AccordionItem value={value} className={cn("border-b-0", getMoodColors(post.mood))}>
+                 <div className="flex justify-between items-start p-4 hover:bg-black/5 rounded-t-lg">
+                    <AccordionTrigger className="flex-1 pr-4 text-left hover:no-underline">
+                        <div>
+                            <p className="text-xl font-semibold mb-1">{post.title}</p>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-4 w-4" />
@@ -142,53 +147,53 @@ export const UserPost = React.forwardRef(({
                                 )}
                             </div>
                         </div>
-                        <div className="flex items-center gap-1">
-                            {user && onLikeToggle && (
-                                <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
-                                    <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
+                    </AccordionTrigger>
+                    <div className="flex items-center gap-1 -my-2">
+                        {user && onLikeToggle && (
+                             <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
+                                <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
+                            </Button>
+                        )}
+                        <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
+
+                        {!showAuthor && (
+                            <>
+                              {isCombineActionAvailable && (
+                                 <Button variant="ghost" size="icon" onClick={() => setIsCombineModalOpen(true)} title="この曲に別の曲を結合する">
+                                    <Combine className="h-4 w-4" />
                                 </Button>
-                            )}
-                            <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
-
-                            {!showAuthor && (
-                                <>
-                                  {isCombineActionAvailable && (
-                                     <Button variant="ghost" size="icon" onClick={() => setIsCombineModalOpen(true)} title="この曲に別の曲を結合する">
-                                        <Combine className="h-4 w-4" />
+                              )}
+                              <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
+                                  <Edit className="h-4 w-4" />
+                              </Button>
+                               <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" title="楽曲を削除する">
+                                        <Trash2 className="h-4 w-4 text-destructive" />
                                     </Button>
-                                  )}
-                                  <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
-                                      <Edit className="h-4 w-4" />
-                                  </Button>
-                                   <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" title="楽曲を削除する">
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
-                                            {isDeleting ? '削除中...' : '削除'}
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                                </>
-                            )}
-                        </div>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+                                        {isDeleting ? '削除中...' : '削除'}
+                                    </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                            </>
+                        )}
                     </div>
-                </CardHeader>
+                </div>
 
-                <CardContent>
-                    <div className="mb-4 space-y-3">
+                <AccordionContent className="px-4 pb-4">
+                     <div className="mb-4 space-y-3">
                          <div className="flex flex-wrap gap-2">
                             <Badge variant="secondary">{post.genre}</Badge>
                             <Badge variant="secondary">{post.mood}</Badge>
@@ -217,8 +222,8 @@ export const UserPost = React.forwardRef(({
                             <p>楽譜の解析に失敗しました。</p>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </AccordionContent>
+            </AccordionItem>
 
             {!showAuthor && onUpdate && (
                  <EditPostModal
@@ -241,3 +246,5 @@ export const UserPost = React.forwardRef(({
     );
 });
 UserPost.displayName = 'UserPost';
+
+    
