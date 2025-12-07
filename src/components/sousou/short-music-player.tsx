@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Home, Compass, Clapperboard, SquarePen, UserCircle, LogOut } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Home, Compass, Clapperboard, SquarePen, UserCircle, LogOut, LogIn } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
@@ -35,7 +35,7 @@ const getMoodColors = (mood?: string) => {
 };
 
 export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggle }: ShortMusicPlayerProps) {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
@@ -259,9 +259,27 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                         </Button>
                       );
                     })}
-                    {user && <Button variant="ghost" size="sm" onClick={handleLogout}><LogOut /> サインアウト</Button>}
                 </nav>
                 <div className="flex items-center gap-2">
+                   {isUserLoading ? (
+                      <div className="h-9 w-24 animate-pulse rounded-md bg-white/20"></div>
+                    ) : user ? (
+                      <>
+                        {pathname !== '/mypage' && (
+                          <Button variant="ghost" size="icon" onClick={() => router.push('/mypage')} aria-label="マイページ">
+                            <UserIcon />
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
+                          <LogOut />
+                        </Button>
+                      </>
+                    ) : (
+                      <Button variant="ghost" onClick={() => router.push('/login')}>
+                        <LogIn />
+                        ログイン
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" onClick={onMuteToggle}>
                         {isMuted ? <VolumeX /> : <Volume2 />}
                     </Button>
