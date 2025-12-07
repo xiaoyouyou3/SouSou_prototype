@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,14 +62,11 @@ export function UserPost({
     const [isCombineModalOpen, setIsCombineModalOpen] = useState(false);
     const [isCombiningInProgress, setIsCombiningInProgress] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [accordionValue, setAccordionValue] = useState<string | undefined>(undefined);
 
     const hasLiked = user && post.likedBy?.includes(user.uid);
 
-    const handleAccordionToggle = (value: string) => {
-        const isOpen = !!value;
-        setAccordionValue(isOpen ? value : undefined);
-        if (isOpen && !parts) {
+    const handleAccordionTriggerClick = () => {
+        if (!parts) {
             try {
                 setParts(JSON.parse(post.score));
             } catch (error) {
@@ -116,117 +113,107 @@ export function UserPost({
     
     return (
         <>
-            <Accordion type="single" collapsible value={accordionValue} onValueChange={handleAccordionToggle}>
-                <AccordionItem value={post.id} className="border-b-0">
-                     <div 
-                        data-state={accordionValue === post.id ? 'open' : 'closed'}
-                        className={cn(
-                            "relative rounded-lg border p-4 transition-all",
-                            getMoodColors(post.mood)
-                        )}
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                             <div className="flex-1 pr-28 min-w-[200px]">
-                                <h3 className="font-semibold text-lg">{post.title}</h3>
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
-                                    <div className="flex items-center gap-2">
-                                        <Calendar className="h-4 w-4" />
-                                        <span>{post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}</span>
-                                    </div>
-                                    {showAuthor ? (
-                                        <div className="flex items-center gap-2">
-                                            <User className="h-4 w-4" />
-                                            <span>{getAuthorDisplayName()}</span>
-                                        </div>
-                                    ) : (
-                                        post.isPublic && <Badge variant="outline" className="border-green-500 text-green-500">公開中</Badge>
-                                    )}
+            <AccordionItem value={post.id} className={cn("border-b-0 rounded-lg border transition-all", getMoodColors(post.mood))}>
+                <AccordionTrigger className="p-4 hover:no-underline" onClick={handleAccordionTriggerClick}>
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 w-full">
+                         <div className="flex-1 pr-28 min-w-[200px] text-left">
+                            <h3 className="font-semibold text-lg">{post.title}</h3>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
+                                <div className="flex items-center gap-2">
+                                    <Calendar className="h-4 w-4" />
+                                    <span>{post.createdAt?.toDate ? format(post.createdAt.toDate(), 'yyyy/MM/dd HH:mm') : '日付不明'}</span>
                                 </div>
-                            </div>
-                            
-                             <div className="absolute top-4 right-2 flex items-center gap-1">
-                                {user && onLikeToggle && (
-                                    <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
-                                        <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
-                                    </Button>
+                                {showAuthor ? (
+                                    <div className="flex items-center gap-2">
+                                        <User className="h-4 w-4" />
+                                        <span>{getAuthorDisplayName()}</span>
+                                    </div>
+                                ) : (
+                                    post.isPublic && <Badge variant="outline" className="border-green-500 text-green-500">公開中</Badge>
                                 )}
-                                <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
-
-                                {!showAuthor && (
-                                    <>
-                                      {isCombineActionAvailable && (
-                                         <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsCombineModalOpen(true); }} title="この曲に別の曲を結合する">
-                                            <Combine className="h-4 w-4" />
-                                        </Button>
-                                      )}
-                                      <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsEditing(true); }} title="楽曲情報を編集する">
-                                          <Edit className="h-4 w-4" />
-                                      </Button>
-                                       <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} title="楽曲を削除する">
-                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                            </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                            <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
-                                            </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                            <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
-                                                {isDeleting ? '削除中...' : '削除'}
-                                            </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                    </>
-                                )}
-                                <AccordionTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="p-2">
-                                        <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
-                                    </Button>
-                                </AccordionTrigger>
                             </div>
                         </div>
-
-                    </div>
-                    <AccordionContent className="p-4">
-                        <div className="mb-4 space-y-3">
-                             <div className="flex flex-wrap gap-2">
-                                <Badge variant="secondary">{post.genre}</Badge>
-                                <Badge variant="secondary">{post.mood}</Badge>
-                                <Badge variant="secondary">{post.tempo}</Badge>
-                                {generatorTypeInfo && (
-                                    <Badge variant="outline" className="gap-1.5">
-                                        <GeneratorIcon className="h-3 w-3" />
-                                        {generatorTypeInfo.label}
-                                    </Badge>
-                                )}
-                                {post.tags && post.tags.map((tag: string) => (
-                                   <Badge key={tag} variant="outline"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>
-                                ))}
-                            </div>
-                            {post.feeling && (
-                                <blockquote className="mt-2 border-l-2 pl-6 italic text-muted-foreground">
-                                    <WandSparkles className="inline-block h-4 w-4 mr-2" />
-                                    {post.feeling}
-                                </blockquote>
+                        
+                         <div className="absolute top-4 right-2 flex items-center gap-1">
+                            {user && onLikeToggle && (
+                                <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
+                                    <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
+                                </Button>
                             )}
-                        </div>
-                        {parts ? (
-                            <MusicPlayer title={post.title} parts={parts} mood={post.mood} />
-                        ) : (
-                            <div className="flex items-center justify-center h-24">
-                                <p>楽曲を読み込み中...</p>
+                            <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
+
+                            {!showAuthor && (
+                                <>
+                                  {isCombineActionAvailable && (
+                                     <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsCombineModalOpen(true); }} title="この曲に別の曲を結合する">
+                                        <Combine className="h-4 w-4" />
+                                    </Button>
+                                  )}
+                                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsEditing(true); }} title="楽曲情報を編集する">
+                                      <Edit className="h-4 w-4" />
+                                  </Button>
+                                   <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} title="楽曲を削除する">
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+                                            {isDeleting ? '削除中...' : '削除'}
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                                </>
+                            )}
+                            <div className="p-2 [&[data-state=open]>svg]:rotate-180">
+                                <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
                             </div>
+                        </div>
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent className="p-4 pt-0">
+                    <div className="mb-4 space-y-3">
+                         <div className="flex flex-wrap gap-2">
+                            <Badge variant="secondary">{post.genre}</Badge>
+                            <Badge variant="secondary">{post.mood}</Badge>
+                            <Badge variant="secondary">{post.tempo}</Badge>
+                            {generatorTypeInfo && (
+                                <Badge variant="outline" className="gap-1.5">
+                                    <GeneratorIcon className="h-3 w-3" />
+                                    {generatorTypeInfo.label}
+                                </Badge>
+                            )}
+                            {post.tags && post.tags.map((tag: string) => (
+                               <Badge key={tag} variant="outline"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>
+                            ))}
+                        </div>
+                        {post.feeling && (
+                            <blockquote className="mt-2 border-l-2 pl-6 italic text-muted-foreground">
+                                <WandSparkles className="inline-block h-4 w-4 mr-2" />
+                                {post.feeling}
+                            </blockquote>
                         )}
-                    </AccordionContent>
-                </AccordionItem>
-            </Accordion>
+                    </div>
+                    {parts ? (
+                        <MusicPlayer title={post.title} parts={parts} mood={post.mood} />
+                    ) : (
+                        <div className="flex items-center justify-center h-24">
+                            <p>楽曲を読み込み中...</p>
+                        </div>
+                    )}
+                </AccordionContent>
+            </AccordionItem>
+
             {!showAuthor && onUpdate && (
                  <EditPostModal
                     isOpen={isEditing}

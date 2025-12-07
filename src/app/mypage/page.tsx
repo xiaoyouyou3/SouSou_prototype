@@ -15,6 +15,7 @@ import { ProfileEditor } from '@/components/sousou/profile-editor';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { AppHeader } from '@/components/sousou/app-header';
+import { Accordion } from '@/components/ui/accordion';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
@@ -288,7 +289,7 @@ export default function MyPage() {
                       </div>
                   )}
                   {!isLoadingPosts && posts && posts.length > 0 && (
-                      <div className="space-y-4">
+                      <Accordion type="single" collapsible className="space-y-4">
                           {posts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
@@ -301,7 +302,7 @@ export default function MyPage() {
                                   otherPosts={posts.filter(p => p.id !== post.id)}
                               />
                           ))}
-                      </div>
+                      </Accordion>
                   )}
                   {!isLoadingPosts && (!posts || posts.length === 0) && (
                       <div className="text-center text-muted-foreground py-8">

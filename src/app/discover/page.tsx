@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/sousou/app-header';
+import { Accordion } from '@/components/ui/accordion';
 
 const POST_LIMIT = 50;
 
@@ -161,7 +162,7 @@ export default function DiscoverPage() {
                       </div>
                   )}
                   {!isLoadingPosts && filteredPosts.length > 0 && (
-                      <div className="space-y-4">
+                      <Accordion type="single" collapsible className="space-y-4">
                           {filteredPosts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
@@ -170,7 +171,7 @@ export default function DiscoverPage() {
                                   onLikeToggle={() => handleLikeToggle(post)}
                               />
                           ))}
-                      </div>
+                      </Accordion>
                   )}
                   {!isLoadingPosts && filteredPosts.length === 0 && (
                       <div className="text-center text-muted-foreground py-8">
