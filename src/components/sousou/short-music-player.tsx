@@ -41,8 +41,6 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   const router = useRouter();
   const pathname = usePathname();
 
-  const [isReady, setIsReady] = useState(false);
-  const [isPlayerActive, setIsPlayerActive] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
@@ -76,7 +74,9 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   const progressAnimationRef = useRef<number>();
 
   const cleanup = useCallback(() => {
-    if (progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
+    if (progressAnimationRef.current) {
+        cancelAnimationFrame(progressAnimationRef.current);
+    }
     if (Tone.Transport.state !== 'stopped') {
         Tone.Transport.stop();
         Tone.Transport.cancel();
@@ -88,7 +88,6 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     synths.current.clear();
     compressor.current = null;
     setProgress(0);
-    setIsReady(false);
   }, []);
   
   const updateProgress = useCallback(() => {
@@ -103,89 +102,86 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     setLikeCount(post.likeCount || 0);
   }, [post, user]);
 
-  const setupTone = useCallback(async () => {
-    cleanup();
-    if (!parts || parts.length === 0) return;
-
-    await Tone.start();
-    await Tone.loaded();
-
-    compressor.current = new Tone.Compressor(-12, 4).toDestination();
-
-    parts.forEach((partData: any) => {
-        let synth: any;
-        const baseVolume = -22 - (parts.length > 1 ? 4 : 0);
-        
-        switch (partData.instrument.toLowerCase()) {
-          case 'drums':
-            synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.05, octaves: 10, oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: 'exponential' }, volume: baseVolume }).connect(compressor.current!);
-            break;
-          case 'bass':
-             synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.6, release: 0.5 }, filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.5, baseFrequency: 80, octaves: 5 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: baseVolume }).connect(compressor.current!);
-            break;
-          case 'electric piano':
-              synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.02, decay: 1.5, sustain: 0.1, release: 2 }, volume: baseVolume - 2 }).connect(compressor.current!);
-              break;
-          default: // Piano, Synth, Guitar, Pad etc.
-            synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 1 }, volume: baseVolume - 2 }).connect(compressor.current!);
-            break;
-        }
-        synths.current.set(partData.instrument, synth);
-        
-        const tonePart = new Tone.Part((time, note) => {
-            const currentSynth = synths.current.get(partData.instrument);
-            if (currentSynth) {
-                currentSynth.triggerAttackRelease(note.note.split(' '), note.duration, time);
-            }
-        }, partData.notes).start(0);
-
-        tonePart.loop = false;
-        toneParts.current.push(tonePart);
-    });
-
-    Tone.Transport.bpm.value = post.tempo === 'slow' ? 80 : post.tempo === 'fast' ? 160 : 120;
-    
-    Tone.Transport.scheduleOnce((time) => {
-        Tone.Draw.schedule(() => {
-            onNext();
-        }, time);
-    }, totalDuration);
-
-    setIsReady(true);
-  }, [parts, post.tempo, totalDuration, cleanup, onNext]);
-
   const handlePlayPause = () => {
-    if (!isReady) return;
     if (Tone.Transport.state === 'started') {
         Tone.Transport.pause();
-        setIsPlayerActive(false);
+        if (progressAnimationRef.current) {
+          cancelAnimationFrame(progressAnimationRef.current);
+        }
     } else {
         Tone.Transport.start();
-        setIsPlayerActive(true);
+        progressAnimationRef.current = requestAnimationFrame(updateProgress);
     }
   }
 
   useEffect(() => {
+    const setupAndPlay = async () => {
+        if (!parts || parts.length === 0) return;
+
+        await Tone.start();
+        await Tone.loaded();
+
+        compressor.current = new Tone.Compressor(-12, 4).toDestination();
+
+        parts.forEach((partData: any) => {
+            let synth: any;
+            const baseVolume = -22 - (parts.length > 1 ? 4 : 0);
+            
+            switch (partData.instrument.toLowerCase()) {
+              case 'drums':
+                synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.05, octaves: 10, oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: 'exponential' }, volume: baseVolume }).connect(compressor.current!);
+                break;
+              case 'bass':
+                 synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.6, release: 0.5 }, filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.5, baseFrequency: 80, octaves: 5 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: baseVolume }).connect(compressor.current!);
+                break;
+              case 'electric piano':
+                  synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.02, decay: 1.5, sustain: 0.1, release: 2 }, volume: baseVolume - 2 }).connect(compressor.current!);
+                  break;
+              default: // Piano, Synth, Guitar, Pad etc.
+                synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 1 }, volume: baseVolume - 2 }).connect(compressor.current!);
+                break;
+            }
+            synths.current.set(partData.instrument, synth);
+            
+            const tonePart = new Tone.Part((time, note) => {
+                const currentSynth = synths.current.get(partData.instrument);
+                if (currentSynth) {
+                    currentSynth.triggerAttackRelease(note.note.split(' '), note.duration, time);
+                }
+            }, partData.notes).start(0);
+
+            tonePart.loop = false;
+            toneParts.current.push(tonePart);
+        });
+
+        const tempo = post.tempo;
+        if (tempo === 'slow') {
+          Tone.Transport.bpm.value = 80;
+        } else if (tempo === 'fast') {
+          Tone.Transport.bpm.value = 160;
+        } else {
+          Tone.Transport.bpm.value = 120;
+        }
+        
+        Tone.Transport.scheduleOnce((time) => {
+            Tone.Draw.schedule(() => {
+                onNext();
+            }, time);
+        }, totalDuration);
+        
+        Tone.Transport.start();
+        progressAnimationRef.current = requestAnimationFrame(updateProgress);
+    };
+
     if (isPlaying) {
-      setupTone();
+      setupAndPlay();
     } else {
       cleanup();
     }
-    return cleanup;
-  }, [isPlaying, setupTone, cleanup]);
 
-  useEffect(() => {
-    if (isPlaying && isReady) {
-      Tone.Transport.start();
-      setIsPlayerActive(true);
-      progressAnimationRef.current = requestAnimationFrame(updateProgress);
-    } else {
-      if (Tone.Transport.state !== 'stopped') Tone.Transport.stop();
-      if(progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
-      setProgress(0);
-      setIsPlayerActive(false);
-    }
-  }, [isPlaying, isReady, updateProgress]);
+    return cleanup;
+  }, [isPlaying, parts, post.tempo, totalDuration, onNext, cleanup, updateProgress]);
+
 
   useEffect(() => {
     Tone.getDestination().mute = isMuted;
@@ -250,7 +246,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
-                    <span className="font-bold text-xl">SouSou</span>
+                    <span className="font-bold text-xl hidden sm:inline">SouSou</span>
                 </div>
                 <nav className="hidden md:flex items-center gap-2">
                     {navLinks.map(link => {
@@ -279,7 +275,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                     ) : (
                       <Button variant="ghost" onClick={() => router.push('/login')}>
                         <LogIn />
-                        ログイン
+                        <span className="hidden sm:inline ml-2">ログイン</span>
                       </Button>
                     )}
                 </div>
@@ -317,8 +313,8 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
             {/* Controls */}
             <div className="flex items-center justify-center gap-4">
                  <Button onClick={handlePlayPause} size="lg" className="w-32 bg-white/90 text-black hover:bg-white">
-                    {isPlayerActive ? <Pause /> : <Play />}
-                    <span className="ml-2">{isPlayerActive ? '一時停止' : '再生'}</span>
+                    {Tone.Transport.state === 'started' ? <Pause /> : <Play />}
+                    <span className="ml-2">{Tone.Transport.state === 'started' ? '一時停止' : '再生'}</span>
                 </Button>
                 <Button onClick={handleLikeToggle} disabled={!user || isLikeProcessing} size="lg" variant="outline" className="bg-transparent text-white border-white/50 hover:bg-white/10 hover:text-white">
                     <Heart className={cn("transition-colors", isLiked ? "fill-red-500 text-red-500" : "")} />
