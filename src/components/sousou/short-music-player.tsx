@@ -265,17 +265,6 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
                     <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
                         {isMuted ? <VolumeX /> : <Volume2 />}
                     </Button>
-                   {isUserLoading ? (
-                      <div className="h-9 w-9 animate-pulse rounded-full bg-white/20"></div>
-                    ) : user ? (
-                        <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト" className="text-white/90 hover:bg-white/10 hover:text-white">
-                          <LogOut />
-                        </Button>
-                    ) : (
-                      <Button variant="ghost" size="icon" onClick={() => router.push('/login')} className="text-white/90 hover:bg-white/10 hover:text-white">
-                        <LogIn />
-                      </Button>
-                    )}
                 </div>
             </div>
         </header>
