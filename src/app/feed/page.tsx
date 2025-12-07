@@ -127,27 +127,16 @@ export default function FeedPage() {
   }, [isMuted]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-black snap-y snap-mandatory" ref={containerRef}>
-      <div className="absolute top-4 left-4 z-20">
-        <Button variant="ghost" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="text-white" />
-        </Button>
-      </div>
-      <div className="absolute top-4 right-4 z-20">
-        <Button variant="ghost" size="icon" onClick={toggleMute}>
-            {isMuted ? <VolumeX className="text-white" /> : <Volume2 className="text-white" />}
-        </Button>
-      </div>
-      
+    <div className="relative h-screen w-screen overflow-hidden bg-background snap-y snap-mandatory" ref={containerRef}>
       {isLoadingPosts && (
-        <div className="h-full w-full flex flex-col items-center justify-center text-white">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-white"></div>
+        <div className="h-full w-full flex flex-col items-center justify-center text-foreground">
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
           <p className="mt-4">楽曲を読み込み中...</p>
         </div>
       )}
 
       {!isLoadingPosts && posts.length === 0 && (
-        <div className="h-full w-full flex flex-col items-center justify-center text-white text-center p-4">
+        <div className="h-full w-full flex flex-col items-center justify-center text-foreground text-center p-4">
             <p className="mb-4">再生できる短い曲がまだありません。</p>
             <Button variant="outline" onClick={() => router.push('/')}>
                 最初の曲を作成する
@@ -167,6 +156,7 @@ export default function FeedPage() {
             isPlaying={index === activeIndex}
             onNext={handleNext}
             isMuted={isMuted}
+            onMuteToggle={toggleMute}
           />
         </div>
       ))}

@@ -2,39 +2,44 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music2, User, WandSparkles, Tag, Heart } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Home, Compass, Clapperboard, SquarePen, UserCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { Button } from '../ui/button';
+import { useRouter } from 'next/navigation';
 
 interface ShortMusicPlayerProps {
   post: any;
   isPlaying: boolean;
   onNext: () => void;
   isMuted: boolean;
+  onMuteToggle: () => void;
 }
 
 const getMoodColors = (mood?: string) => {
     switch (mood) {
-        case 'happy': return 'bg-yellow-400/10 border-yellow-400/20';
-        case 'sad': return 'bg-blue-400/10 border-blue-400/20';
-        case 'energetic': return 'bg-orange-400/10 border-orange-400/20';
-        case 'calm': return 'bg-green-400/10 border-green-400/20';
-        case 'romantic': return 'bg-rose-400/10 border-rose-400/20';
-        case 'epic': return 'bg-purple-400/10 border-purple-400/20';
-        case 'mysterious': return 'bg-indigo-400/10 border-indigo-400/20';
-        case 'uplifting': return 'bg-cyan-400/10 border-cyan-400/20';
-        default: return 'bg-slate-800/20 border-slate-700/50';
+        case 'happy': return 'from-yellow-400/20 to-background';
+        case 'sad': return 'from-blue-400/20 to-background';
+        case 'energetic': return 'from-orange-400/20 to-background';
+        case 'calm': return 'from-green-400/20 to-background';
+        case 'romantic': return 'from-rose-400/20 to-background';
+        case 'epic': return 'from-purple-400/20 to-background';
+        case 'mysterious': return 'from-indigo-400/20 to-background';
+        case 'uplifting': return 'from-cyan-400/20 to-background';
+        default: return 'from-slate-800/20 to-background';
     }
 };
 
-export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusicPlayerProps) {
+export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggle }: ShortMusicPlayerProps) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const [isReady, setIsReady] = useState(false);
+  const [isPlayerActive, setIsPlayerActive] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
@@ -69,8 +74,10 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
 
   const cleanup = useCallback(() => {
     if (progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
-    Tone.Transport.stop();
-    Tone.Transport.cancel();
+    if (Tone.Transport.state !== 'stopped') {
+        Tone.Transport.stop();
+        Tone.Transport.cancel();
+    }
     toneParts.current.forEach(p => p.dispose());
     synths.current.forEach(s => s.dispose());
     compressor.current?.dispose();
@@ -80,7 +87,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
     setProgress(0);
     setIsReady(false);
   }, []);
-
+  
   const updateProgress = useCallback(() => {
     if (totalDuration > 0 && Tone.Transport.state === 'started') {
       setProgress((Tone.Transport.seconds / totalDuration) * 100);
@@ -107,18 +114,18 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
         const baseVolume = -22 - (parts.length > 1 ? 4 : 0);
         
         switch (partData.instrument.toLowerCase()) {
-            case 'drums':
-                synth = new Tone.PolySynth(Tone.MembraneSynth, { volume: baseVolume }).connect(compressor.current!);
-                break;
-            case 'bass':
-                synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: 'fmsquare' }, volume: baseVolume }).connect(compressor.current!);
-                break;
-            case 'electric piano':
-                synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, volume: baseVolume - 2 }).connect(compressor.current!);
-                break;
-            default: // Piano, Synth, Guitar, Pad etc.
-                synth = new Tone.PolySynth(Tone.Synth, { volume: baseVolume }).connect(compressor.current!);
-                break;
+          case 'drums':
+            synth = new Tone.PolySynth(Tone.MembraneSynth, { pitchDecay: 0.05, octaves: 10, oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: 'exponential' }, volume: baseVolume }).connect(compressor.current!);
+            break;
+          case 'bass':
+             synth = new Tone.PolySynth(Tone.MonoSynth, { oscillator: { type: "fmsquare", modulationType: "sawtooth", modulationIndex: 0.2, harmonicity: 3.4 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.6, release: 0.5 }, filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.5, baseFrequency: 80, octaves: 5 }, filter: { Q: 2, type: 'lowpass', rolloff: -24 }, volume: baseVolume }).connect(compressor.current!);
+            break;
+          case 'electric piano':
+              synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.02, decay: 1.5, sustain: 0.1, release: 2 }, volume: baseVolume - 2 }).connect(compressor.current!);
+              break;
+          default: // Piano, Synth, Guitar, Pad etc.
+            synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fmsine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 1 }, volume: baseVolume - 2 }).connect(compressor.current!);
+            break;
         }
         synths.current.set(partData.instrument, synth);
         
@@ -142,6 +149,17 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
     setIsReady(true);
   }, [parts, post.tempo, totalDuration, cleanup, onNext]);
 
+  const handlePlayPause = () => {
+    if (!isReady) return;
+    if (Tone.Transport.state === 'started') {
+        Tone.Transport.pause();
+        setIsPlayerActive(false);
+    } else {
+        Tone.Transport.start();
+        setIsPlayerActive(true);
+    }
+  }
+
   useEffect(() => {
     if (isPlaying) {
       setupTone();
@@ -154,11 +172,13 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
   useEffect(() => {
     if (isPlaying && isReady) {
       Tone.Transport.start();
+      setIsPlayerActive(true);
       progressAnimationRef.current = requestAnimationFrame(updateProgress);
     } else {
-      Tone.Transport.stop();
+      if (Tone.Transport.state !== 'stopped') Tone.Transport.stop();
       if(progressAnimationRef.current) cancelAnimationFrame(progressAnimationRef.current);
       setProgress(0);
+      setIsPlayerActive(false);
     }
   }, [isPlaying, isReady, updateProgress]);
 
@@ -193,7 +213,6 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
             transaction.update(userPostRef, { likedBy: newLikedBy, likeCount: newLikeCount });
         });
     } catch (e) {
-        // Revert optimistic update on failure
         setIsLiked(!newLikedState);
         setLikeCount(prev => prev - (newLikedState ? 1 : -1));
         console.error("Like transaction failed: ", e);
@@ -208,63 +227,71 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted }: ShortMusi
   };
 
   return (
-    <div className={cn(
-      "relative h-full w-full flex items-center justify-center text-white border-t-2",
-      getMoodColors(post.mood)
-    )}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-md"></div>
-      
-      <div className="relative z-10 flex flex-col items-center justify-between h-full w-full p-4 sm:p-8">
-        
-        <div className="w-full">
-            {/* This space is intentionally left for the mute/back buttons on the parent page */}
-        </div>
+    <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
+        {/* Top Section */}
+        <header className="flex-shrink-0 p-4 border-b border-foreground/10">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
+                    <span className="font-bold text-xl">SouSou</span>
+                </div>
+                <nav className="hidden md:flex items-center gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => router.push('/discover')}><Compass /> 発見</Button>
+                    <Button variant="ghost" size="sm" onClick={() => router.push('/feed')}><Clapperboard /> フィード</Button>
+                    <Button variant="ghost" size="sm" onClick={() => router.push('/')}><SquarePen /> 音楽生成</Button>
+                    <Button variant="ghost" size="sm" onClick={() => router.push('/mypage')}><UserCircle/> マイページ</Button>
+                </nav>
+                <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={onMuteToggle}>
+                        {isMuted ? <VolumeX /> : <Volume2 />}
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={onNext}>
+                        <SkipForward />
+                    </Button>
+                </div>
+            </div>
+        </header>
 
-        <div className="flex items-center justify-center">
-             {!isPlaying && <Play className="h-24 w-24 text-white/50" />}
-        </div>
-        
-        <div className="w-full space-y-4">
-          <div className="flex items-center gap-3">
-             <Avatar className="h-12 w-12 border-2 border-white">
-                <AvatarImage src={post.authorPhotoURL} />
-                <AvatarFallback>
-                    <User />
-                </AvatarFallback>
-             </Avatar>
-             <div>
-                <p className="font-semibold text-lg">{getAuthorDisplayName()}</p>
-                <h2 className="font-bold text-2xl">{post.title}</h2>
-             </div>
-          </div>
-          
-          {post.feeling && (
-             <blockquote className="border-l-2 pl-4 italic text-white/80">
-                <WandSparkles className="inline-block h-4 w-4 mr-2" />
-                {post.feeling}
-            </blockquote>
-          )}
+        {/* Bottom Section */}
+        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto">
+            {/* Song Info */}
+            <div className="space-y-4 bg-black/30 backdrop-blur-sm p-4 rounded-lg border border-white/10">
+                <div className="flex items-center gap-3">
+                    <Avatar className="h-12 w-12 border-2 border-white">
+                        <AvatarImage src={post.authorPhotoURL} />
+                        <AvatarFallback><UserIcon /></AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <p className="font-semibold text-lg text-white/90">{getAuthorDisplayName()}</p>
+                        <h2 className="font-bold text-2xl text-white">{post.title}</h2>
+                    </div>
+                </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{post.mood}</Badge>
-            <Badge variant="secondary">{post.genre}</Badge>
-            {post.tags?.map((tag: string) => <Badge key={tag} variant="outline"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>)}
-          </div>
-          <div className="flex items-center gap-4">
-            <Music2 className="h-5 w-5 text-white/80" />
-            <p className="text-sm">{parts.map((p: any) => p.instrument).join(', ')}</p>
-          </div>
-          
-          <div className="absolute bottom-4 right-4 flex flex-col items-center gap-4">
-                <button onClick={handleLikeToggle} disabled={!user || isLikeProcessing} className="flex flex-col items-center gap-1 text-white">
-                    <Heart className={cn("h-8 w-8 transition-colors", isLiked ? "fill-red-500 text-red-500" : "text-white")} />
-                    <span className="text-sm font-semibold">{likeCount}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">{post.mood}</Badge>
+                    <Badge variant="secondary">{post.genre}</Badge>
+                    {post.tags?.map((tag: string) => <Badge key={tag} variant="outline" className="text-white border-white/50"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>)}
+                </div>
+
+                <div className="flex items-center gap-4">
+                    <Music className="h-5 w-5 text-white/80" />
+                    <p className="text-sm text-white/90">{parts.map((p: any) => p.instrument).join(', ')}</p>
+                </div>
+                 <Progress value={progress} className="h-1 bg-white/20 [&>*]:bg-white" />
             </div>
 
-          <Progress value={progress} className="h-1 bg-white/20 [&>*]:bg-white" />
-        </div>
-      </div>
+            {/* Controls */}
+            <div className="flex items-center justify-center gap-4">
+                 <Button onClick={handlePlayPause} size="lg" className="w-32 bg-white/90 text-black hover:bg-white">
+                    {isPlayerActive ? <Pause /> : <Play />}
+                    <span className="ml-2">{isPlayerActive ? '一時停止' : '再生'}</span>
+                </Button>
+                <Button onClick={handleLikeToggle} disabled={!user || isLikeProcessing} size="lg" variant="outline" className="bg-transparent text-white border-white/50 hover:bg-white/10 hover:text-white">
+                    <Heart className={cn("transition-colors", isLiked ? "fill-red-500 text-red-500" : "")} />
+                    <span className="ml-2">{likeCount}</span>
+                </Button>
+            </div>
+        </main>
     </div>
   );
 }
