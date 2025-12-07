@@ -141,8 +141,8 @@ export default function GeneratePage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <main className="flex flex-grow flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
-        <div className="w-full max-w-4xl space-y-8">
+      <main className="flex-grow flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
+        <div className="w-full max-w-4xl mx-auto space-y-8">
             <div className="text-center">
               <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
                 音楽生成

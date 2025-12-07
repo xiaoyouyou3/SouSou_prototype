@@ -183,7 +183,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     }
 
     return cleanup;
-  }, [isPlaying, post.score, post.tempo]);
+  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration]);
 
 
   useEffect(() => {
@@ -238,35 +238,35 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   
   const navLinks = [
     { href: '/discover', label: '発見', icon: Compass },
-    { href: '/', label: 'フィード', icon: Clapperboard },
+    { href: '/shorts', label: 'Shorts', icon: Clapperboard },
     { href: '/generate', label: '音楽生成', icon: SquarePen },
     { href: '/mypage', label: 'マイページ', icon: UserCircle },
   ];
 
   return (
     <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
-        <header className="flex-shrink-0 p-4 border-b border-foreground/10">
+        <header className="absolute top-0 left-0 right-0 z-10 p-4">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
-                    <span className="font-bold text-xl hidden sm:inline">SouSou</span>
+                    <span className="font-bold text-xl hidden sm:inline text-white/90">SouSou</span>
                 </div>
                 
                 <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={onMuteToggle}>
+                    <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
                         {isMuted ? <VolumeX /> : <Volume2 />}
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={onNext}>
+                    <Button variant="ghost" size="icon" onClick={onNext} className="text-white/90 hover:bg-white/10 hover:text-white">
                         <SkipForward />
                     </Button>
                    {isUserLoading ? (
-                      <div className="h-9 w-9 animate-pulse rounded-md bg-white/20"></div>
+                      <div className="h-9 w-9 animate-pulse rounded-full bg-white/20"></div>
                     ) : user ? (
-                        <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
+                        <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト" className="text-white/90 hover:bg-white/10 hover:text-white">
                           <LogOut />
                         </Button>
                     ) : (
-                      <Button variant="ghost" size="icon" onClick={() => router.push('/login')}>
+                      <Button variant="ghost" size="icon" onClick={() => router.push('/login')} className="text-white/90 hover:bg-white/10 hover:text-white">
                         <LogIn />
                       </Button>
                     )}
@@ -275,7 +275,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
         </header>
 
         {/* Middle Section for content */}
-        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto">
+        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto pt-20 pb-24">
             {/* Song Info */}
             <div className="space-y-4 bg-black/30 backdrop-blur-sm p-4 rounded-lg border border-white/10">
                 <div className="flex items-center gap-3">
@@ -316,7 +316,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
         </main>
         
         {/* Bottom Navigation */}
-        <footer className="sticky bottom-0 z-10 flex w-full items-center justify-center border-t bg-background/95 p-2 backdrop-blur-sm md:hidden">
+        <footer className="sticky bottom-0 z-10 flex w-full items-center justify-center border-t bg-background/95 p-2 backdrop-blur-sm">
           <nav className="flex w-full items-center justify-around">
             {navLinks.map(link => {
               const Icon = link.icon;

@@ -20,13 +20,13 @@ export function AppHeader() {
 
   const navLinks = [
     { href: '/discover', label: '発見', icon: Compass },
-    { href: '/', label: 'フィード', icon: Clapperboard },
+    { href: '/shorts', label: 'Shorts', icon: Clapperboard },
     { href: '/generate', label: '音楽生成', icon: SquarePen },
     { href: '/mypage', label: 'マイページ', icon: UserCircle },
   ];
 
   return (
-    <footer className="sticky bottom-0 z-10 flex w-full items-center justify-center border-t bg-background/95 p-2 backdrop-blur-sm md:hidden">
+    <footer className="sticky bottom-0 z-10 flex w-full items-center justify-center border-t bg-background/95 p-2 backdrop-blur-sm">
       <nav className="flex w-full items-center justify-around">
         {navLinks.map(link => {
           const Icon = link.icon;
