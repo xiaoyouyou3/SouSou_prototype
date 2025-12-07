@@ -261,6 +261,12 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                     })}
                 </nav>
                 <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={onMuteToggle}>
+                        {isMuted ? <VolumeX /> : <Volume2 />}
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={onNext}>
+                        <SkipForward />
+                    </Button>
                    {isUserLoading ? (
                       <div className="h-9 w-24 animate-pulse rounded-md bg-white/20"></div>
                     ) : user ? (
@@ -273,12 +279,6 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                         ログイン
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" onClick={onMuteToggle}>
-                        {isMuted ? <VolumeX /> : <Volume2 />}
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={onNext}>
-                        <SkipForward />
-                    </Button>
                 </div>
             </div>
         </header>
