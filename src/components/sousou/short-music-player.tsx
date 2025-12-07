@@ -36,11 +36,18 @@ const getMoodColors = (mood?: string) => {
     }
 };
 
+const formatTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+  return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+};
+
 export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onMuteToggle, isFirst, isLast }: ShortMusicPlayerProps) {
   const { user } = useUser();
   const firestore = useFirestore();
 
   const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
   const [isLikeProcessing, setIsLikeProcessing] = useState(false);
@@ -88,12 +95,15 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
     synths.current.clear();
     compressor.current = null;
     setProgress(0);
+    setCurrentTime(0);
     setIsPlayerActive(false);
   }, []);
   
   const updateProgress = useCallback(() => {
     if (totalDuration > 0 && Tone.Transport.state === 'started') {
-      setProgress((Tone.Transport.seconds / totalDuration) * 100);
+      const currentSeconds = Tone.Transport.seconds;
+      setProgress((currentSeconds / totalDuration) * 100);
+      setCurrentTime(currentSeconds);
       progressAnimationRef.current = requestAnimationFrame(updateProgress);
     }
   }, [totalDuration]);
@@ -156,7 +166,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
                   }
               }, partData.notes).start(0);
 
-              tonePart.loop = true;
+              tonePart.loop = false; // Disable loop to rely on onNext for next song
               toneParts.current.push(tonePart);
           });
 
@@ -171,8 +181,10 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
           
           Tone.Transport.scheduleOnce((time) => {
               Tone.Draw.schedule(() => {
-                if (Tone.Transport.state === 'started') {
+                if (Tone.Transport.state === 'started' && !isLast) {
                     onNext();
+                } else {
+                    handlePlayPause(); // Stop at the end of the last song
                 }
               }, time);
           }, totalDuration);
@@ -187,7 +199,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
     }
 
     return cleanup;
-  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration, updateProgress]);
+  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration, updateProgress, isLast]);
 
 
   useEffect(() => {
@@ -238,9 +250,9 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
   return (
     <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
        {/* Top content area */}
-       <main className="flex-none p-4 md:p-8 space-y-4 z-10">
+       <main className="flex-grow p-4 md:p-8 space-y-4 z-10 flex flex-col justify-end">
            {/* Mute button now part of the main flow */}
-           <div className="flex items-center justify-end">
+           <div className="absolute top-4 right-4 flex items-center justify-end">
                <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
                    {isMuted ? <VolumeX /> : <Volume2 />}
                </Button>
@@ -269,7 +281,12 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
                    <Music className="h-5 w-5 text-white/80" />
                    <p className="text-sm text-white/90">{parts.map((p: any) => p.instrument).join(', ')}</p>
                </div>
-                <Progress value={progress} className="h-1 bg-white/20 [&>*]:bg-white" />
+               <div className='space-y-1'>
+                 <Progress value={progress} className="h-1 bg-white/20 [&>*]:bg-white" />
+                 <div className="flex justify-end font-mono text-xs text-white/80">
+                   <span>{formatTime(currentTime)}</span> / <span>{formatTime(totalDuration)}</span>
+                 </div>
+               </div>
            </div>
 
            {/* Controls */}
@@ -291,9 +308,6 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
            </div>
        </main>
        
-       {/* Spacer to push nav to bottom */}
-       <div className="flex-grow"></div>
-
        {/* Bottom Navigation */}
        <AppHeader />
    </div>
@@ -302,7 +316,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
 
 // NOTE: AppHeader is defined here to avoid circular dependency issues and keep player self-contained.
 // In a real app, this might be handled differently (e.g., global layout).
-import { LogIn, LogOut, Compass, Clapperboard, SquarePen, UserCircle } from 'lucide-react';
+import { LogIn, LogOut, Compass, Home, SquarePen, UserCircle } from 'lucide-react';
 import { useAuth } from '@/firebase';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -318,7 +332,7 @@ function AppHeader() {
   };
   
   const navLinks = [
-    { href: '/', label: 'フィード', icon: Clapperboard },
+    { href: '/', label: 'フィード', icon: Home },
     { href: '/discover', label: '発見', icon: Compass },
     { href: '/generate', label: '音楽生成', icon: SquarePen },
     { href: '/mypage', label: 'マイページ', icon: UserCircle },
