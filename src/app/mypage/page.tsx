@@ -247,8 +247,8 @@ export default function MyPage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <main className="flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto">
-        <div className="w-full max-w-4xl mx-auto space-y-8">
+      <main className="flex-1 overflow-y-auto">
+        <div className="w-full max-w-4xl mx-auto space-y-8 p-4 sm:p-8">
           <header className="text-center">
              <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary">
                 <AvatarImage src={user.photoURL || undefined} alt={getDisplayName()} />
