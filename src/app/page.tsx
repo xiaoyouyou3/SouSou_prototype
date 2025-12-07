@@ -15,15 +15,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
-const SEGMENT_DURATION = 15; // 15 seconds per segment
-
 export default function Home() {
   const [isPending, startTransition] = useTransition();
   const [musicOutput, setMusicOutput] = useState<GenerateSheetMusicOutput | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [formValues, setFormValues] = useState<Partial<FormValues>>({});
-  const [generationProgress, setGenerationProgress] = useState(0);
-  const [totalSegments, setTotalSegments] = useState(0);
   const [publishPost, setPublishPost] = useState(false);
 
 
@@ -41,46 +37,24 @@ export default function Home() {
     setMusicOutput(undefined);
     setError(undefined);
     setFormValues(values);
-    setGenerationProgress(0);
-
-    const [minDurationStr, maxDurationStr] = values.duration!.split('-');
-    const minDuration = parseInt(minDurationStr, 10);
-    const maxDuration = parseInt(maxDurationStr, 10);
-    const targetDuration = (minDuration + maxDuration) / 2;
-    const numSegments = Math.ceil(targetDuration / SEGMENT_DURATION);
-    setTotalSegments(numSegments);
 
     startTransition(async () => {
       try {
-        const generator = generateEmopiaStyleMusic;
-        
-        const generationPromises = Array.from({ length: numSegments }, (_, i) => {
-          const promise = generator({
-            ...values,
-            duration: String(SEGMENT_DURATION),
-            segmentIndex: i,
-            totalSegments: numSegments,
-          });
-          promise.then(() => {
-            setGenerationProgress(prev => prev + 1);
-          });
-          return promise;
+        const [minDurationStr, maxDurationStr] = values.duration!.split('-');
+        const targetDuration = (parseInt(minDurationStr, 10) + parseInt(maxDurationStr, 10)) / 2;
+
+        const result = await generateEmopiaStyleMusic({
+          ...values,
+          duration: String(targetDuration),
         });
 
-        const results = await Promise.all(generationPromises);
-
-        if (!results || results.some(r => !r || !r.parts || !r.title || !r.tempo)) {
-          setError('楽譜の一部の生成に失敗しました。もう一度お試しください。');
+        if (!result || !result.parts || !result.title || !result.tempo) {
+          setError('楽譜の生成に失敗しました。もう一度お試しください。');
           return;
         }
-
-        const finalTitle = results[0].title;
-        const finalTempo = results[0].tempo;
-        const combinedParts: { [instrument: string]: any[] } = {};
-        const instrumentNames = new Set<string>();
-
+        
         // Set tempo in Tone.js based on AI's decision
-        switch (finalTempo) {
+        switch (result.tempo) {
           case 'slow':
             Tone.Transport.bpm.value = 80;
             break;
@@ -94,44 +68,14 @@ export default function Home() {
             Tone.Transport.bpm.value = 120;
         }
 
-        results.forEach((result, segmentIndex) => {
-          const segmentOffset = segmentIndex * SEGMENT_DURATION;
-          (result.parts || []).forEach(part => {
-            instrumentNames.add(part.instrument);
-            if (!combinedParts[part.instrument]) {
-              combinedParts[part.instrument] = [];
-            }
-            (part.notes || []).forEach(note => {
-              try {
-                // IMPORTANT: When combining segments, the `time` property from the AI
-                // is relative to the start of its own segment (e.g., '0:1', '0:2.5').
-                // We need to convert it to seconds, add the segment's offset,
-                // and keep it as a number for Tone.js.
-                const noteTimeInSeconds = Tone.Time(note.time).toSeconds();
-                const absoluteTime = noteTimeInSeconds + segmentOffset;
-                
-                combinedParts[part.instrument].push({
-                  ...note,
-                  time: absoluteTime, // Use the calculated absolute time in seconds
-                });
-              } catch (e) {
-                console.warn("Skipping invalid note time during combination:", note);
-              }
-            });
-          });
-        });
-        
-        const finalParts: InstrumentPart[] = Array.from(instrumentNames).map(instrument => ({
-            instrument,
-            notes: combinedParts[instrument] || [],
-        }));
-        
-        setMusicOutput({ title: finalTitle, tempo: finalTempo, parts: finalParts });
+        setMusicOutput(result);
 
       } catch (e: any) {
         console.error(e);
         const errorMessage = e.message || '';
-        if (errorMessage.includes('503') || errorMessage.toLowerCase().includes('overloaded') || errorMessage.toLowerCase().includes('service unavailable') || errorMessage.toLowerCase().includes('timed out')) {
+        if (errorMessage.includes('429') || errorMessage.toLowerCase().includes('quota')) {
+            setError('現在、AIモデルへのリクエストが集中しています。しばらくしてから再度お試しください。');
+        } else if (errorMessage.includes('503') || errorMessage.toLowerCase().includes('overloaded') || errorMessage.toLowerCase().includes('service unavailable') || errorMessage.toLowerCase().includes('timed out')) {
           setError('現在、AIモデルが大変混み合っているか、応答に時間がかかりすぎています。しばらくしてから再度お試しください。');
         } else {
           setError('予期せぬエラーが発生しました。もう一度お試しください。');
@@ -248,7 +192,7 @@ export default function Home() {
             <div className="flex flex-col items-center justify-center rounded-lg border bg-card p-8 text-center shadow-sm">
                 <div className="flex items-center space-x-2 text-muted-foreground">
                     <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-primary"></div>
-                    <span>傑作を生成中です... ({generationProgress} / {totalSegments})</span>
+                    <span>傑作を生成中です...</span>
                 </div>
             </div>
         )}

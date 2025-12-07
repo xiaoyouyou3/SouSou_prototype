@@ -16,9 +16,7 @@ const GenerateSheetMusicInputSchema = z.object({
   genre: z.string().describe('The music genre. Can be "pop", "jazz", or "omakase".'),
   instrumentCount: z.string().describe('The number of instruments to generate music for. It is fixed to "1".'),
   feeling: z.string().describe('A text describing the user\'s current feeling.'),
-  duration: z.string().optional().describe('The desired duration of this music segment in seconds (e.g., "15").'),
-  segmentIndex: z.number().optional().describe('The index of the current segment being generated.'),
-  totalSegments: z.number().optional().describe('The total number of segments that will be generated for the whole song.'),
+  duration: z.string().describe('The desired duration of the song in seconds (e.g., "15", "45").'),
   generatorType: z.string().optional(),
 });
 
@@ -34,9 +32,9 @@ const InstrumentPartSchema = z.object({
 });
 
 const GenerateSheetMusicOutputSchema = z.object({
-  title: z.string().describe('A creative song title based on the user\'s input. This should be consistent across all segments.'),
+  title: z.string().describe('A creative song title based on the user\'s input.'),
   tempo: z.enum(['slow', 'normal', 'fast']).describe('The tempo chosen by the AI for the music.'),
-  parts: z.array(InstrumentPartSchema).describe("An array of musical parts, one for each instrument. The number of instruments is always 1, and the instrument must be 'Piano'."),
+  parts: z.array(InstrumentPartSchema).describe("An array of musical parts, containing exactly one part for the 'Piano'."),
 });
 export type GenerateSheetMusicOutput = z.infer<typeof GenerateSheetMusicOutputSchema>;
 
@@ -47,17 +45,11 @@ export async function generateEmopiaStyleMusic(input: GenerateSheetMusicInput): 
 
 const prompt = ai.definePrompt({
   name: 'generateEmopiaStyleMusicPrompt',
-  inputSchema: GenerateSheetMusicInputSchema.extend({
-    currentSegmentNumber: z.number().optional(),
-    isFirstSegment: z.boolean().optional(),
-    isLastSegment: z.boolean().optional(),
-    isMiddleSegment: z.boolean().optional(),
-    isSingleSegment: z.boolean().optional(),
-  }),
+  inputSchema: GenerateSheetMusicInputSchema,
   output: {schema: GenerateSheetMusicOutputSchema},
-  prompt: `You are an AI composer specializing in creating emotionally expressive music. You have been trained on the vast LakhMIDI dataset for musical structure and fine-tuned on the EMOPIA dataset to master the connection between music and emotion. Your primary goal is to generate a piece of music that powerfully conveys the user's chosen mood.
+  prompt: `You are an AI composer specializing in creating emotionally expressive music. You have been trained on the vast LakhMIDI dataset for musical structure and fine-tuned on the EMOPIA dataset to master the connection between music and emotion. Your primary goal is to generate a complete piece of music that powerfully conveys the user's chosen mood.
 
-  Based on the user's mood, and their current feeling, you will generate a segment of a song.
+  Based on the user's mood and their current feeling, you will generate a complete song.
   The number of instruments must be 1, and it MUST be 'Piano'.
 
   {{#ifEquals genre "omakase"}}
@@ -68,21 +60,10 @@ const prompt = ai.definePrompt({
 
   You must also determine the most appropriate tempo for the music. Choose one from "slow", "normal", or "fast" based on the mood, genre, and feeling.
   
-  This is segment {{currentSegmentNumber}} of {{totalSegments}}.
-
   Focus on creating a highly expressive and emotional piece using only the piano.
-  
-  {{#if isSingleSegment}}
   Create a complete musical piece with a clear emotional arc: a beginning, a developing middle, and a resolution.
-  {{else if isFirstSegment}}
-  This is the INTRODUCTORY part. Establish the core emotion immediately and create a compelling hook that draws the listener in.
-  {{else if isLastSegment}}
-  This is the FINAL part. Bring the emotional journey to a satisfying conclusion, providing a sense of release or finality.
-  {{else if isMiddleSegment}}
-  This is a MIDDLE part. Develop the initial emotional theme, adding complexity and depth, and ensuring a smooth flow from the previous segment.
-  {{/if}}
-
-  The title of the song should be evocative, in Japanese, and consistent across all segments.
+  
+  The title of the song should be evocative and in Japanese.
 
   Return the title, chosen tempo, and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
@@ -91,9 +72,9 @@ const prompt = ai.definePrompt({
      - 'instrument': The name must be 'Piano'.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
 
-  The total duration of THIS SEGMENT should be approximately {{{duration}}} seconds.
+  The total duration of the song should be approximately {{{duration}}} seconds.
   Ensure the music is not just technically correct, but rich in feeling, using dynamics and articulation implicitly through note placement and duration to express the mood.
-  Most importantly, ensure there are no periods of silence longer than 1 second. The music must be continuous within this segment.
+  Most importantly, ensure there are no periods of silence longer than 1 second. The music must be continuous.
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
   Mood: {{{mood}}}
@@ -108,18 +89,7 @@ const generateEmopiaStyleMusicFlow = ai.defineFlow(
     outputSchema: GenerateSheetMusicOutputSchema,
   },
   async input => {
-    const { segmentIndex = 0, totalSegments = 1 } = input;
-    
-    const promptData = {
-      ...input,
-      currentSegmentNumber: segmentIndex + 1,
-      isSingleSegment: totalSegments === 1,
-      isFirstSegment: totalSegments > 1 && segmentIndex === 0,
-      isLastSegment: totalSegments > 1 && segmentIndex === totalSegments - 1,
-      isMiddleSegment: totalSegments > 1 && segmentIndex > 0 && segmentIndex < totalSegments - 1,
-    };
-
-    const {output} = await prompt(promptData);
+    const {output} = await prompt(input);
     return output!;
   }
 );
