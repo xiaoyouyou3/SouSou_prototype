@@ -45,6 +45,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
   const [isLikeProcessing, setIsLikeProcessing] = useState(false);
+  const [isPlayerActive, setIsPlayerActive] = useState(false);
   
   const parts = useMemo(() => {
     try {
@@ -88,6 +89,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     synths.current.clear();
     compressor.current = null;
     setProgress(0);
+    setIsPlayerActive(false);
   }, []);
   
   const updateProgress = useCallback(() => {
@@ -112,6 +114,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
         Tone.Transport.start();
         progressAnimationRef.current = requestAnimationFrame(updateProgress);
     }
+    setIsPlayerActive(Tone.Transport.state === 'started');
   }
 
   useEffect(() => {
@@ -175,6 +178,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
           }, totalDuration);
           
           Tone.Transport.start();
+          setIsPlayerActive(true);
           progressAnimationRef.current = requestAnimationFrame(updateProgress);
       };
       setupAndPlay();
@@ -272,7 +276,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
         </header>
 
         {/* Middle Section for content */}
-        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto pt-20 pb-24">
+        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto pt-20 pb-4">
             {/* Song Info */}
             <div className="space-y-4 bg-black/30 backdrop-blur-sm p-4 rounded-lg border border-white/10">
                 <div className="flex items-center gap-3">
@@ -302,8 +306,8 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
             {/* Controls */}
             <div className="flex items-center justify-center gap-4">
                  <Button onClick={handlePlayPause} size="lg" className="w-32 bg-white/90 text-black hover:bg-white">
-                    {Tone.Transport.state === 'started' ? <Pause /> : <Play />}
-                    <span className="ml-2">{Tone.Transport.state === 'started' ? '一時停止' : '再生'}</span>
+                    {isPlayerActive ? <Pause /> : <Play />}
+                    <span className="ml-2">{isPlayerActive ? '一時停止' : '再生'}</span>
                 </Button>
                 <Button variant="ghost" size="icon" onClick={onNext} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full">
                     <SkipForward className="w-8 h-8" />

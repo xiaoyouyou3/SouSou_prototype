@@ -18,7 +18,6 @@ export default function FeedPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
-  const postRefs = useRef<(HTMLDivElement | null)[]>([]);
   const isScrolling = useRef(false); // Ref to prevent rapid scrolling
 
   useEffect(() => {
@@ -88,35 +87,26 @@ export default function FeedPage() {
     setActiveIndex(prevIndex => (prevIndex - 1 + posts.length) % posts.length);
   }, [posts.length]);
 
-
-  useEffect(() => {
-    const postElement = postRefs.current[activeIndex];
-    if (postElement) {
-      postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [activeIndex]);
-
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (isScrolling.current) return;
+    if (isScrolling.current || posts.length === 0) return;
     isScrolling.current = true;
 
-    if (e.deltaY > 0) {
-      // Scrolled down
+    if (e.deltaY > 5) { // Add a small threshold
       handleNext();
-    } else if (e.deltaY < 0) {
-      // Scrolled up
+    } else if (e.deltaY < -5) {
       handlePrev();
     }
     
-    // Reset after a delay to allow for scroll animation
     setTimeout(() => {
         isScrolling.current = false;
-    }, 1000); // Adjust this delay as needed
+    }, 800); // Adjust this delay to prevent rapid-fire scrolling
   };
   
   useEffect(() => {
     Tone.getDestination().mute = isMuted;
   }, [isMuted]);
+  
+  const currentPost = posts[activeIndex];
 
   return (
     <div 
@@ -139,28 +129,18 @@ export default function FeedPage() {
             </Button>
         </div>
       )}
+      
+      {!isLoadingPosts && currentPost && (
+         <ShortMusicPlayer
+            key={currentPost.id}
+            post={currentPost}
+            isPlaying={true} // The active player is always playing
+            onNext={handleNext}
+            isMuted={isMuted}
+            onMuteToggle={toggleMute}
+          />
+      )}
 
-      <div
-        className="h-full w-full transition-transform duration-500 ease-in-out"
-        style={{ transform: `translateY(-${activeIndex * 100}%)` }}
-      >
-        {posts.map((post, index) => (
-          <div
-            key={post.id}
-            ref={el => postRefs.current[index] = el}
-            data-index={index}
-            className="h-full w-full flex-shrink-0"
-          >
-            <ShortMusicPlayer
-              post={post}
-              isPlaying={index === activeIndex}
-              onNext={handleNext}
-              isMuted={isMuted}
-              onMuteToggle={toggleMute}
-            />
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
