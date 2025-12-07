@@ -14,7 +14,7 @@ const POST_LIMIT = 50;
 
 export default function ShortsPage() {
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [posts, setPosts] = useState<any[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -22,6 +22,21 @@ export default function ShortsPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const postRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  const { data: fetchedPosts, isLoading: isLoadingPosts } = useCollection(useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(firestore, `users/${user.uid}/posts`),
+      orderBy('createdAt', 'desc'),
+      limit(POST_LIMIT)
+    );
+  }, [user, firestore]));
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+  
   useEffect(() => {
     try {
       const savedMuteState = localStorage.getItem('sousou-isMuted');
@@ -45,21 +60,6 @@ export default function ShortsPage() {
     });
   }, []);
 
-  const postsCollectionRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return collection(firestore, `users/${user.uid}/posts`);
-  }, [firestore, user]);
-
-  const postsQuery = useMemoFirebase(() => {
-    if (!postsCollectionRef) return null;
-    return query(
-      postsCollectionRef,
-      orderBy('createdAt', 'desc'),
-      limit(POST_LIMIT)
-    );
-  }, [postsCollectionRef]);
-
-  const { data: fetchedPosts, isLoading: isLoadingPosts } = useCollection(postsQuery);
 
   const calculateDuration = (score: string) => {
     try {
@@ -132,29 +132,36 @@ export default function ShortsPage() {
     Tone.getDestination().mute = isMuted;
   }, [isMuted]);
 
-  if (!user && !isLoadingPosts) {
-    router.push('/login');
-    return null;
+  if (isUserLoading || isLoadingPosts) {
+    return (
+      <div className="h-full w-full flex flex-col items-center justify-center text-foreground">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
+        <p className="mt-4">楽曲を読み込み中...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+        <div className="h-full w-full flex flex-col items-center justify-center text-foreground">
+            <p>ログインしていません。リダイレクト中...</p>
+        </div>
+    );
+  }
+  
+  if (posts.length === 0) {
+    return (
+        <div className="h-full w-full flex flex-col items-center justify-center text-foreground text-center p-4">
+          <p className="mb-4">再生できる短い曲がまだありません。</p>
+          <Button variant="outline" onClick={() => router.push('/generate')}>
+            最初の曲を作成する
+          </Button>
+        </div>
+    )
   }
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-background snap-y snap-mandatory" ref={containerRef}>
-      {isLoadingPosts && (
-        <div className="h-full w-full flex flex-col items-center justify-center text-foreground">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-          <p className="mt-4">楽曲を読み込み中...</p>
-        </div>
-      )}
-
-      {!isLoadingPosts && posts.length === 0 && (
-        <div className="h-full w-full flex flex-col items-center justify-center text-foreground text-center p-4">
-          <p className="mb-4">再生できる短い曲がまだありません。</p>
-          <Button variant="outline" onClick={() => router.push('/')}>
-            最初の曲を作成する
-          </Button>
-        </div>
-      )}
-
       {posts.map((post, index) => (
         <div
           key={post.id}
@@ -165,9 +172,12 @@ export default function ShortsPage() {
           <ShortMusicPlayer
             post={post}
             isPlaying={index === activeIndex}
-            onNext={handleNext}
+            onPrev={() => setActiveIndex(i => Math.max(0, i-1))}
+            onNext={() => setActiveIndex(i => Math.min(posts.length - 1, i + 1))}
             isMuted={isMuted}
             onMuteToggle={toggleMute}
+            isFirst={index === 0}
+            isLast={index === posts.length - 1}
           />
         </div>
       ))}
