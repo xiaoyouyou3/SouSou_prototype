@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Compass, Clapperboard, SquarePen, UserCircle, LogOut, LogIn } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, SkipBack, Compass, Clapperboard, SquarePen, UserCircle, LogOut, LogIn } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
@@ -15,9 +15,12 @@ import { usePathname, useRouter } from 'next/navigation';
 interface ShortMusicPlayerProps {
   post: any;
   isPlaying: boolean;
+  onPrev: () => void;
   onNext: () => void;
   isMuted: boolean;
   onMuteToggle: () => void;
+  isFirst: boolean;
+  isLast: boolean;
 }
 
 const getMoodColors = (mood?: string) => {
@@ -34,7 +37,7 @@ const getMoodColors = (mood?: string) => {
     }
 };
 
-export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggle }: ShortMusicPlayerProps) {
+export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onMuteToggle, isFirst, isLast }: ShortMusicPlayerProps) {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -171,8 +174,10 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
           
           Tone.Transport.scheduleOnce((time) => {
               Tone.Draw.schedule(() => {
-                if (Tone.Transport.state === 'started') {
+                if (Tone.Transport.state === 'started' && !isLast) {
                     onNext();
+                } else {
+                    handlePlayPause(); // Pause at the end of the last song
                 }
               }, time);
           }, totalDuration);
@@ -187,7 +192,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     }
 
     return cleanup;
-  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration]);
+  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration, isLast]);
 
 
   useEffect(() => {
@@ -305,11 +310,14 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
 
             {/* Controls */}
             <div className="flex items-center justify-center gap-4">
+                 <Button variant="ghost" size="icon" onClick={onPrev} disabled={isFirst} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full disabled:opacity-50 disabled:hover:bg-black/30">
+                    <SkipBack className="w-8 h-8" />
+                </Button>
                  <Button onClick={handlePlayPause} size="lg" className="w-32 bg-white/90 text-black hover:bg-white">
                     {isPlayerActive ? <Pause /> : <Play />}
                     <span className="ml-2">{isPlayerActive ? '一時停止' : '再生'}</span>
                 </Button>
-                <Button variant="ghost" size="icon" onClick={onNext} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full">
+                <Button variant="ghost" size="icon" onClick={onNext} disabled={isLast} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full disabled:opacity-50 disabled:hover:bg-black/30">
                     <SkipForward className="w-8 h-8" />
                 </Button>
                 <Button onClick={handleLikeToggle} disabled={!user || isLikeProcessing} size="lg" variant="outline" className="bg-transparent text-white border-white/50 hover:bg-white/10 hover:text-white">

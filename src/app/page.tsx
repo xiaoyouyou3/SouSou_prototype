@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import * as Tone from 'tone';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -80,12 +80,12 @@ export default function FeedPage() {
   }, [fetchedPosts]);
 
   const handleNext = useCallback(() => {
-    setActiveIndex(prevIndex => (prevIndex + 1) % posts.length);
+    setActiveIndex(prevIndex => Math.min(prevIndex + 1, posts.length - 1));
   }, [posts.length]);
 
   const handlePrev = useCallback(() => {
-    setActiveIndex(prevIndex => (prevIndex - 1 + posts.length) % posts.length);
-  }, [posts.length]);
+    setActiveIndex(prevIndex => Math.max(prevIndex - 1, 0));
+  }, []);
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (isScrolling.current || posts.length === 0) return;
@@ -107,6 +107,8 @@ export default function FeedPage() {
   }, [isMuted]);
   
   const currentPost = posts[activeIndex];
+  const isFirst = activeIndex === 0;
+  const isLast = activeIndex === posts.length - 1;
 
   return (
     <div 
@@ -135,9 +137,12 @@ export default function FeedPage() {
             key={currentPost.id}
             post={currentPost}
             isPlaying={true} // The active player is always playing
+            onPrev={handlePrev}
             onNext={handleNext}
             isMuted={isMuted}
             onMuteToggle={toggleMute}
+            isFirst={isFirst}
+            isLast={isLast}
           />
       )}
 
