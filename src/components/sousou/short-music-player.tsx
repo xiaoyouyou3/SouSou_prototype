@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Home, Compass, Clapperboard, SquarePen, UserCircle } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Home, Compass, Clapperboard, SquarePen, UserCircle, LogOut } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useAuth } from '@/firebase';
 import { doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '../ui/button';
 import { useRouter } from 'next/navigation';
@@ -37,6 +37,7 @@ const getMoodColors = (mood?: string) => {
 export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggle }: ShortMusicPlayerProps) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const auth = useAuth();
   const router = useRouter();
   const [isReady, setIsReady] = useState(false);
   const [isPlayerActive, setIsPlayerActive] = useState(false);
@@ -226,6 +227,11 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     return post.authorEmail.split('@')[0];
   };
 
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/');
+  };
+
   return (
     <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
         {/* Top Section */}
@@ -240,6 +246,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                     <Button variant="ghost" size="sm" onClick={() => router.push('/feed')}><Clapperboard /> フィード</Button>
                     <Button variant="ghost" size="sm" onClick={() => router.push('/')}><SquarePen /> 音楽生成</Button>
                     <Button variant="ghost" size="sm" onClick={() => router.push('/mypage')}><UserCircle/> マイページ</Button>
+                    {user && <Button variant="ghost" size="sm" onClick={handleLogout}><LogOut /> サインアウト</Button>}
                 </nav>
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" onClick={onMuteToggle}>
