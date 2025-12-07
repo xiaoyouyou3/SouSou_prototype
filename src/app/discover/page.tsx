@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useMemo, useState, useCallback, useEffect, useRef, forwardRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Compass, Music, Search, Volume2, VolumeX } from 'lucide-react';
+import { Compass, Music, Search } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,9 @@ import * as Tone from 'tone';
 import { MuteButton } from '@/components/sousou/mute-button';
 
 const POST_LIMIT = 50;
+
+const MemoizedUserPost = React.memo(forwardRef((props: any, ref) => <UserPost {...props} ref={ref} />));
+MemoizedUserPost.displayName = 'MemoizedUserPost';
 
 export default function DiscoverPage() {
   const firestore = useFirestore();

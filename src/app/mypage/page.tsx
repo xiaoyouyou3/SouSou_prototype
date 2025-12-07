@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useCallback, useState, useRef } from 'react';
+import { useEffect, useMemo, useCallback, useState, useRef, forwardRef } from 'react';
 import * as Tone from 'tone';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, doc, writeBatch, serverTimestamp, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Edit, Music, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
+import { Edit, Music, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -16,6 +16,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { AppHeader } from '@/components/sousou/app-header';
 import { MuteButton } from '@/components/sousou/mute-button';
+
+const MemoizedUserPost = React.memo(forwardRef((props: any, ref) => <UserPost {...props} ref={ref} />));
+MemoizedUserPost.displayName = 'MemoizedUserPost';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
