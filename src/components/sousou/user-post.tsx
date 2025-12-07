@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CombinePostsModal } from './combine-posts-modal';
 import { EditPostModal } from './edit-post-modal';
 import MusicPlayer from '@/components/sousou/music-player';
-import { Midi } from '@tonejs/midi';
-import { Calendar, Combine, Download, Edit, Tag, Trash2, User, Bot, WandSparkles, Heart, ChevronDown } from 'lucide-react';
+import { Calendar, Combine, Edit, Tag, Trash2, User, Bot, WandSparkles, Heart, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { generatorTypes } from '@/lib/sousou-data';
@@ -86,68 +85,6 @@ export function UserPost({
     
     const generatorTypeInfo = generatorTypes.find(gt => gt.value === post.generatorType);
     const GeneratorIcon = generatorTypeInfo?.Icon || Bot;
-
-
-    const handleDownloadMidi = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!parts) return;
-
-        try {
-            const midi = new Midi();
-            const tempo = post.tempo === 'slow' ? 80 : post.tempo === 'fast' ? 160 : 120;
-            midi.header.setTempo(tempo);
-            
-            const instrumentMap = new Map<string, number>();
-
-            parts.forEach(partData => {
-                const track = midi.addTrack();
-                let instrumentNumber = 0; // Default to acoustic grand piano
-                if (instrumentMap.has(partData.instrument)) {
-                    instrumentNumber = instrumentMap.get(partData.instrument)!;
-                } else {
-                    switch (partData.instrument.toLowerCase()) {
-                        case 'piano': instrumentNumber = 0; break;
-                        case 'electric piano': instrumentNumber = 4; break;
-                        case 'synth': instrumentNumber = 81; break;
-                        case 'guitar': instrumentNumber = 25; break;
-                        case 'bass': instrumentNumber = 33; break;
-                        case 'drums': instrumentNumber = 118; break;
-                        case 'pad': instrumentNumber = 89; break;
-                        default: instrumentNumber = 0;
-                    }
-                    instrumentMap.set(partData.instrument, instrumentNumber);
-                }
-
-                track.instrument.number = instrumentNumber;
-
-                partData.notes.forEach((note: any) => {
-                    try {
-                        const noteNames = note.note.split(' ');
-                        track.addNote({
-                            name: noteNames,
-                            time: note.time,
-                            duration: note.duration,
-                        });
-                    } catch (e) {
-                        console.warn(`Skipping invalid note for MIDI conversion: ${'\'\''}${note.note}${'\'\''}`, e);
-                    }
-                });
-            });
-    
-            const blob = new Blob([midi.toArray()], { type: 'audio/midi' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${post.title.replace(/ /g, '_')}.mid`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-        } catch (error) {
-            console.error("Failed to create or download MIDI file:", error);
-        }
-    };
 
     const handlePostUpdate = (updatedData: any) => {
         if (onUpdate) {
@@ -249,14 +186,11 @@ export function UserPost({
                                     </AlertDialog>
                                     </>
                                 )}
-                                <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts} title="MIDIファイルをダウンロード">
-                                    <Download className="h-4 w-4" />
-                                </Button>
-                                 <AccordionTrigger>
-                                    <div className="p-2">
+                                <AccordionTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="p-2" onClick={(e) => e.stopPropagation()}>
                                         <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
-                                    </div>
-                                 </AccordionTrigger>
+                                    </Button>
+                                </AccordionTrigger>
                             </div>
                         </div>
 
