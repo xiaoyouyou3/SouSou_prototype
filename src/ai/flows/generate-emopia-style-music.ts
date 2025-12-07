@@ -47,7 +47,7 @@ const prompt = ai.definePrompt({
   name: 'generateEmopiaStyleMusicPrompt',
   inputSchema: GenerateSheetMusicInputSchema,
   output: {schema: GenerateSheetMusicOutputSchema},
-  prompt: `You are an AI composer specializing in creating emotionally expressive music. You have been trained on the vast LakhMIDI dataset for musical structure and fine-tuned on the EMOPIA dataset to master the connection between music and emotion. Your primary goal is to generate a complete piece of music that powerfully conveys the user's chosen mood.
+  prompt: `You are an AI composer specializing in creating emotionally expressive music. You have been trained on the Audio-Emotion-Context DataSet from Kaggle, which gives you a deep understanding of the relationship between audio features and a wide range of human emotions. Your primary goal is to generate a complete piece of music as Tone.js/MIDI data that powerfully conveys the user's chosen mood.
 
   Based on the user's mood and their current feeling, you will generate a complete song.
   The number of instruments must be 1, and it MUST be 'Piano'.
@@ -70,7 +70,7 @@ const prompt = ai.definePrompt({
   2. A 'tempo' key with one of the following string values: "slow", "normal", "fast".
   3. A 'parts' key with an array containing exactly one instrument part. This part object must have:
      - 'instrument': The name must be 'Piano'.
-     - 'notes': An array of note objects, each with 'time', 'note', 'duration' properties.
+     - 'notes': An array of note objects, each with 'time', 'note', 'duration' properties in a format compatible with Tone.js/MIDI.
 
   The total duration of the song should be approximately {{{duration}}} seconds.
   Ensure the music is not just technically correct, but rich in feeling, using dynamics and articulation implicitly through note placement and duration to express the mood.
