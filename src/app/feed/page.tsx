@@ -17,9 +17,32 @@ export default function FeedPage() {
   const router = useRouter();
   const [posts, setPosts] = useState<any[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const postRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    try {
+      const savedMuteState = localStorage.getItem('sousou-isMuted');
+      if (savedMuteState !== null) {
+        setIsMuted(JSON.parse(savedMuteState));
+      }
+    } catch (error) {
+      console.error('Failed to load mute state from localStorage', error);
+    }
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setIsMuted(prev => {
+      const newMuteState = !prev;
+      try {
+        localStorage.setItem('sousou-isMuted', JSON.stringify(newMuteState));
+      } catch (error) {
+        console.error('Failed to save mute state to localStorage', error);
+      }
+      return newMuteState;
+    });
+  }, []);
 
   const postsCollectionRef = useMemoFirebase(() => {
     return collection(firestore, 'public_posts');
@@ -111,7 +134,7 @@ export default function FeedPage() {
         </Button>
       </div>
       <div className="absolute top-4 right-4 z-20">
-        <Button variant="ghost" size="icon" onClick={() => setIsMuted(prev => !prev)}>
+        <Button variant="ghost" size="icon" onClick={toggleMute}>
             {isMuted ? <VolumeX className="text-white" /> : <Volume2 className="text-white" />}
         </Button>
       </div>
