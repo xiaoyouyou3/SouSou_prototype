@@ -7,7 +7,6 @@ import * as Tone from 'tone';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { ShortMusicPlayer } from '@/components/sousou/short-music-player';
-import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const POST_LIMIT = 50;
@@ -20,6 +19,7 @@ export default function FeedPage() {
   const [isMuted, setIsMuted] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const postRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const isScrolling = useRef(false); // Ref to prevent rapid scrolling
 
   useEffect(() => {
     try {
@@ -80,11 +80,14 @@ export default function FeedPage() {
     }
   }, [fetchedPosts]);
 
-  const observer = useRef<IntersectionObserver | null>(null);
-
   const handleNext = useCallback(() => {
     setActiveIndex(prevIndex => (prevIndex + 1) % posts.length);
   }, [posts.length]);
+
+  const handlePrev = useCallback(() => {
+    setActiveIndex(prevIndex => (prevIndex - 1 + posts.length) % posts.length);
+  }, [posts.length]);
+
 
   useEffect(() => {
     const postElement = postRefs.current[activeIndex];
@@ -92,42 +95,35 @@ export default function FeedPage() {
       postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, [activeIndex]);
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (isScrolling.current) return;
+    isScrolling.current = true;
+
+    if (e.deltaY > 0) {
+      // Scrolled down
+      handleNext();
+    } else if (e.deltaY < 0) {
+      // Scrolled up
+      handlePrev();
+    }
+    
+    // Reset after a delay to allow for scroll animation
+    setTimeout(() => {
+        isScrolling.current = false;
+    }, 1000); // Adjust this delay as needed
+  };
   
-  useEffect(() => {
-    if (observer.current) observer.current.disconnect();
-
-    const options = {
-      root: null,
-      rootMargin: '0px',
-      threshold: 0.5,
-    };
-
-    observer.current = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const index = parseInt(entry.target.getAttribute('data-index') || '0', 10);
-          setActiveIndex(index);
-        }
-      });
-    }, options);
-
-    postRefs.current.forEach(post => {
-      if (post) observer.current?.observe(post);
-    });
-
-    return () => {
-      if (observer.current) {
-        observer.current.disconnect();
-      }
-    };
-  }, [posts]);
-
   useEffect(() => {
     Tone.getDestination().mute = isMuted;
   }, [isMuted]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-background snap-y snap-mandatory" ref={containerRef}>
+    <div 
+      className="relative h-screen w-screen overflow-hidden bg-background" 
+      ref={containerRef}
+      onWheel={handleWheel}
+    >
       {isLoadingPosts && (
         <div className="h-full w-full flex flex-col items-center justify-center text-foreground">
           <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
@@ -144,22 +140,27 @@ export default function FeedPage() {
         </div>
       )}
 
-      {posts.map((post, index) => (
-        <div
-          key={post.id}
-          ref={el => postRefs.current[index] = el}
-          data-index={index}
-          className="h-full w-full snap-center flex-shrink-0"
-        >
-          <ShortMusicPlayer
-            post={post}
-            isPlaying={index === activeIndex}
-            onNext={handleNext}
-            isMuted={isMuted}
-            onMuteToggle={toggleMute}
-          />
-        </div>
-      ))}
+      <div
+        className="h-full w-full transition-transform duration-500 ease-in-out"
+        style={{ transform: `translateY(-${activeIndex * 100}%)` }}
+      >
+        {posts.map((post, index) => (
+          <div
+            key={post.id}
+            ref={el => postRefs.current[index] = el}
+            data-index={index}
+            className="h-full w-full flex-shrink-0"
+          >
+            <ShortMusicPlayer
+              post={post}
+              isPlaying={index === activeIndex}
+              onNext={handleNext}
+              isMuted={isMuted}
+              onMuteToggle={toggleMute}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
