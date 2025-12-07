@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import * as Tone from 'tone';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { ShortMusicPlayer } from '@/components/sousou/short-music-player';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 const POST_LIMIT = 50;
 
 export default function FeedPage() {
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const [posts, setPosts] = useState<any[]>([]);
@@ -19,6 +20,12 @@ export default function FeedPage() {
   const [isMuted, setIsMuted] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const isScrolling = useRef(false); // Ref to prevent rapid scrolling
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
 
   useEffect(() => {
     try {
@@ -91,9 +98,9 @@ export default function FeedPage() {
     if (isScrolling.current || posts.length === 0) return;
     isScrolling.current = true;
 
-    if (e.deltaY > 5) { // Add a small threshold
+    if (e.deltaY > 5 && activeIndex < posts.length - 1) {
       handleNext();
-    } else if (e.deltaY < -5) {
+    } else if (e.deltaY < -5 && activeIndex > 0) {
       handlePrev();
     }
     
@@ -110,20 +117,32 @@ export default function FeedPage() {
   const isFirst = activeIndex === 0;
   const isLast = activeIndex === posts.length - 1;
 
+  if (isUserLoading || isLoadingPosts) {
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-primary"></div>
+        <p className="mt-4 text-muted-foreground">読み込み中...</p>
+      </div>
+    );
+  }
+  
+  if (!user) {
+    // This will be shown briefly before the redirect happens.
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-primary"></div>
+        <p className="mt-4 text-muted-foreground">リダイレクト中...</p>
+      </div>
+    );
+  }
+
   return (
     <div 
       className="relative h-screen w-screen overflow-hidden bg-background" 
       ref={containerRef}
       onWheel={handleWheel}
     >
-      {isLoadingPosts && (
-        <div className="h-full w-full flex flex-col items-center justify-center text-foreground">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-          <p className="mt-4">楽曲を読み込み中...</p>
-        </div>
-      )}
-
-      {!isLoadingPosts && posts.length === 0 && (
+      {posts.length === 0 && (
         <div className="h-full w-full flex flex-col items-center justify-center text-foreground text-center p-4">
             <p className="mb-4">再生できる短い曲がまだありません。</p>
             <Button variant="outline" onClick={() => router.push('/generate')}>
@@ -132,7 +151,7 @@ export default function FeedPage() {
         </div>
       )}
       
-      {!isLoadingPosts && currentPost && (
+      {currentPost && (
          <ShortMusicPlayer
             key={currentPost.id}
             post={currentPost}
