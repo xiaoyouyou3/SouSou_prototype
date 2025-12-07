@@ -236,8 +236,8 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   
   const navLinks = [
     { href: '/discover', label: '発見', icon: Compass },
-    { href: '/feed', label: 'フィード', icon: Clapperboard },
-    { href: '/', label: '音楽生成', icon: SquarePen },
+    { href: '/', label: 'フィード', icon: Clapperboard },
+    { href: '/generate', label: '音楽生成', icon: SquarePen },
     { href: '/mypage', label: 'マイページ', icon: UserCircle },
   ];
 

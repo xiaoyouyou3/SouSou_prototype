@@ -21,10 +21,10 @@ export function AppHeader({}: AppHeaderProps) {
   };
 
   const navLinks = [
-    { href: '/discover', label: '発見', icon: Compass, pagePath: '/discover' },
-    { href: '/feed', label: 'フィード', icon: Clapperboard, pagePath: '/feed' },
-    { href: '/', label: '音楽生成', icon: SquarePen, pagePath: '/' },
-    { href: '/mypage', label: 'マイページ', icon: UserCircle, pagePath: '/mypage' },
+    { href: '/discover', label: '発見', icon: Compass },
+    { href: '/', label: 'フィード', icon: Clapperboard },
+    { href: '/generate', label: '音楽生成', icon: SquarePen },
+    { href: '/mypage', label: 'マイページ', icon: UserCircle },
   ];
 
   return (
@@ -39,7 +39,7 @@ export function AppHeader({}: AppHeaderProps) {
       <nav className="hidden md:flex items-center gap-2">
         {navLinks.map(link => {
           const Icon = link.icon;
-          if (pathname === link.pagePath) return null;
+          if (pathname === link.href) return null;
           return (
             <Button key={link.href} variant="ghost" size="sm" onClick={() => router.push(link.href)}>
               <Icon /> {link.label}
@@ -52,11 +52,9 @@ export function AppHeader({}: AppHeaderProps) {
         {isUserLoading ? (
           <div className="h-9 w-24 animate-pulse rounded-md bg-muted"></div>
         ) : user ? (
-          <>
-            <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
-              <LogOut />
-            </Button>
-          </>
+          <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
+            <LogOut />
+          </Button>
         ) : (
           <Button onClick={() => router.push('/login')}>
             <LogIn />

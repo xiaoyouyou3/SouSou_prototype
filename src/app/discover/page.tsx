@@ -179,7 +179,7 @@ export default function DiscoverPage() {
                           {searchTerm ? (
                               <Button variant="link" onClick={() => setSearchTerm('')}>検索をクリア</Button>
                           ) : (
-                              <Button variant="link" onClick={() => router.push('/')}>最初の楽曲を作成しにいく</Button>
+                              <Button variant="link" onClick={() => router.push('/generate')}>最初の楽曲を作成しにいく</Button>
                           )}
                       </div>
                   )}

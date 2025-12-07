@@ -41,7 +41,7 @@ export default function LoginPage() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
-        router.push('/discover');
+        router.push('/');
       } else {
         setIsLoading(false);
       }
