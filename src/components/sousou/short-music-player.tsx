@@ -46,8 +46,6 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
   const [isLikeProcessing, setIsLikeProcessing] = useState(false);
   
-  const [isPlayerActive, setIsPlayerActive] = useState(false);
-
   const parts = useMemo(() => {
     try {
       return JSON.parse(post.score);
@@ -124,6 +122,8 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
           await Tone.start();
           await Tone.loaded();
 
+          cleanup();
+
           compressor.current = new Tone.Compressor(-12, 4).toDestination();
 
           parts.forEach((partData: any) => {
@@ -168,7 +168,9 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
           
           Tone.Transport.scheduleOnce((time) => {
               Tone.Draw.schedule(() => {
-                  onNext();
+                if (Tone.Transport.state === 'started') {
+                    onNext();
+                }
               }, time);
           }, totalDuration);
           
@@ -181,7 +183,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     }
 
     return cleanup;
-  }, [isPlaying, parts, post.tempo, totalDuration, onNext, cleanup, updateProgress]);
+  }, [isPlaying, post.score, post.tempo]);
 
 
   useEffect(() => {
@@ -231,7 +233,7 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
 
   const handleLogout = async () => {
     await auth.signOut();
-    router.push('/');
+    router.push('/login');
   };
   
   const navLinks = [
@@ -258,15 +260,14 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                         <SkipForward />
                     </Button>
                    {isUserLoading ? (
-                      <div className="h-9 w-24 animate-pulse rounded-md bg-white/20"></div>
+                      <div className="h-9 w-9 animate-pulse rounded-md bg-white/20"></div>
                     ) : user ? (
                         <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
                           <LogOut />
                         </Button>
                     ) : (
-                      <Button variant="ghost" onClick={() => router.push('/login')}>
+                      <Button variant="ghost" size="icon" onClick={() => router.push('/login')}>
                         <LogIn />
-                        <span className="hidden sm:inline ml-2">ログイン</span>
                       </Button>
                     )}
                 </div>
@@ -337,6 +338,29 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                 </Button>
               );
             })}
+             {isUserLoading ? (
+              <div className="h-9 w-9 animate-pulse rounded-md bg-muted-foreground/20"></div>
+            ) : user ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                className="flex h-auto flex-col items-center justify-center gap-1 p-2 text-muted-foreground"
+              >
+                <LogOut className="h-6 w-6" />
+                <span className="text-xs">ログアウト</span>
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push('/login')}
+                className="flex h-auto flex-col items-center justify-center gap-1 p-2 text-muted-foreground"
+              >
+                <LogIn className="h-6 w-6" />
+                <span className="text-xs">ログイン</span>
+              </Button>
+            )}
           </nav>
         </footer>
     </div>

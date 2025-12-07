@@ -15,7 +15,7 @@ export function AppHeader() {
 
   const handleLogout = async () => {
     await auth.signOut();
-    router.push('/');
+    router.push('/login');
   };
 
   const navLinks = [
@@ -31,6 +31,7 @@ export function AppHeader() {
         {navLinks.map(link => {
           const Icon = link.icon;
           const isActive = pathname === link.href;
+          if (isActive) return null;
           return (
             <Button
               key={link.href}
@@ -39,7 +40,7 @@ export function AppHeader() {
               onClick={() => router.push(link.href)}
               className={cn(
                 "flex h-auto flex-col items-center justify-center gap-1 p-2",
-                isActive ? "text-primary" : "text-muted-foreground"
+                "text-muted-foreground"
               )}
             >
               <Icon className="h-6 w-6" />
@@ -47,6 +48,29 @@ export function AppHeader() {
             </Button>
           );
         })}
+         {isUserLoading ? (
+          <div className="h-9 w-9 animate-pulse rounded-md bg-muted-foreground/20"></div>
+        ) : user ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleLogout}
+            className="flex h-auto flex-col items-center justify-center gap-1 p-2 text-muted-foreground"
+          >
+            <LogOut className="h-6 w-6" />
+            <span className="text-xs">ログアウト</span>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push('/login')}
+            className="flex h-auto flex-col items-center justify-center gap-1 p-2 text-muted-foreground"
+          >
+            <LogIn className="h-6 w-6" />
+            <span className="text-xs">ログイン</span>
+          </Button>
+        )}
       </nav>
     </footer>
   );

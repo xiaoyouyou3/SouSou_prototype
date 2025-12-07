@@ -9,7 +9,7 @@ import { generateEmopiaStyleMusic } from '@/ai/flows/generate-emopia-style-music
 import type { GenerateSheetMusicOutput } from '@/components/sousou/mood-genre-form';
 import { useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { addDoc, collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
+import { collection, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -141,17 +141,12 @@ export default function GeneratePage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <header className="flex w-full items-center justify-between p-4 flex-shrink-0 border-b">
-        <div className="flex items-center gap-2">
-            <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
-            <h1 className="font-headline text-xl font-bold tracking-tight text-foreground hidden sm:block">
-            SouSou
-            </h1>
-        </div>
-        </header>
       <main className="flex flex-grow flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
         <div className="w-full max-w-4xl space-y-8">
             <div className="text-center">
+              <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+                音楽生成
+              </h1>
               <p className="mt-4 text-lg text-muted-foreground">
                 気分や好きなジャンルから、あなただけのメロディーを奏でよう。
               </p>
@@ -188,7 +183,7 @@ export default function GeneratePage() {
                     <Label htmlFor="publish" className="cursor-pointer">この楽曲を「発見」ページに公開する</Label>
                   </div>
                   <Button onClick={handleSaveScore}>
-                    <Download />
+                    <Download className="mr-2 h-4 w-4" />
                     この楽曲を保存する
                   </Button>
                 </div>

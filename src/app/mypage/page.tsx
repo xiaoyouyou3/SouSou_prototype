@@ -247,14 +247,6 @@ export default function MyPage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <header className="flex w-full items-center justify-between p-4 flex-shrink-0 border-b">
-        <div className="flex items-center gap-2">
-            <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
-            <h1 className="font-headline text-xl font-bold tracking-tight text-foreground hidden sm:block">
-            SouSou
-            </h1>
-        </div>
-        </header>
       <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
         <div className="w-full max-w-4xl space-y-8">
           <header className="text-center">
@@ -314,7 +306,7 @@ export default function MyPage() {
                   {!isLoadingPosts && (!posts || posts.length === 0) && (
                       <div className="text-center text-muted-foreground py-8">
                           <p>まだ作成した楽曲がありません。</p>
-                          <Button variant="link" onClick={() => router.push('/')}>楽曲を作成しにいく</Button>
+                          <Button variant="link" onClick={() => router.push('/generate')}>楽曲を作成しにいく</Button>
                       </div>
                   )}
                   {error && (

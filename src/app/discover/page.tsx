@@ -43,7 +43,7 @@ export default function DiscoverPage() {
       if (post.title?.toLowerCase().includes(lowercasedTerm)) {
         return true;
       }
-      // 2. Search in authorEmail
+      // 2. Search in authorDisplayName
       if (post.authorDisplayName?.toLowerCase().includes(lowercasedTerm) || post.authorEmail?.toLowerCase().includes(lowercasedTerm)) {
         return true;
       }
@@ -123,7 +123,6 @@ export default function DiscoverPage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      
       <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
         <div className="w-full max-w-4xl space-y-8">
           <header className="text-center">
@@ -185,7 +184,6 @@ export default function DiscoverPage() {
                   )}
               </CardContent>
           </Card>
-
         </div>
       </main>
       <AppHeader />
