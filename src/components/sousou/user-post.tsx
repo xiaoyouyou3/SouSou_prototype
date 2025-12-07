@@ -79,8 +79,9 @@ export function UserPost({
     };
 
     const getAuthorDisplayName = () => {
-        if (!post.authorEmail) return '匿名ユーザー';
-        return post.authorEmail.split('@')[0];
+        if (post.authorDisplayName) return post.authorDisplayName;
+        if (post.authorEmail) return post.authorEmail.split('@')[0];
+        return '匿名ユーザー';
     };
     
     const generatorTypeInfo = generatorTypes.find(gt => gt.value === post.generatorType);

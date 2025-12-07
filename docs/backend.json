@@ -35,6 +35,10 @@
           "type": "string",
           "description": "Reference to User. (Relationship: User 1:N Post)"
         },
+        "authorDisplayName": {
+          "type": "string",
+          "description": "The display name of the user who created the post."
+        },
         "mood": {
           "type": "string",
           "description": "The mood selected by the user when creating the score."
@@ -101,6 +105,10 @@
         "authorEmail": {
           "type": "string",
           "description": "The email of the user who created the post. Denormalized for display purposes."
+        },
+        "authorDisplayName": {
+          "type": "string",
+          "description": "The display name of the user who created the post. Denormalized for display purposes."
         },
         "mood": {
           "type": "string",

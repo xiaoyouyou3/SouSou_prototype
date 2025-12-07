@@ -88,6 +88,7 @@ export default function GeneratePage() {
     const postData = {
       userId: user.uid,
       authorEmail: user.email,
+      authorDisplayName: user.displayName,
       title: musicOutput.title,
       mood: formValues.mood,
       genre: formValues.genre,

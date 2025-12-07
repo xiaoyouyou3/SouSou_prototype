@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Home, Compass, Clapperboard, SquarePen, UserCircle, LogOut, LogIn } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, Compass, Clapperboard, SquarePen, UserCircle, LogOut, LogIn } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
@@ -225,8 +225,9 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   };
 
   const getAuthorDisplayName = () => {
-    if (!post.authorEmail) return '匿名ユーザー';
-    return post.authorEmail.split('@')[0];
+    if (post.authorDisplayName) return post.authorDisplayName;
+    if (post.authorEmail) return post.authorEmail.split('@')[0];
+    return '匿名ユーザー';
   };
 
   const handleLogout = async () => {
