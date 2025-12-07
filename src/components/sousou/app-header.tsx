@@ -53,11 +53,6 @@ export function AppHeader({}: AppHeaderProps) {
           <div className="h-9 w-24 animate-pulse rounded-md bg-muted"></div>
         ) : user ? (
           <>
-            {pathname !== '/mypage' && (
-              <Button variant="ghost" size="icon" onClick={() => router.push('/mypage')} aria-label="マイページ">
-                <UserIcon />
-              </Button>
-            )}
             <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
               <LogOut />
             </Button>

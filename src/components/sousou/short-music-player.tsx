@@ -264,16 +264,9 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                    {isUserLoading ? (
                       <div className="h-9 w-24 animate-pulse rounded-md bg-white/20"></div>
                     ) : user ? (
-                      <>
-                        {pathname !== '/mypage' && (
-                          <Button variant="ghost" size="icon" onClick={() => router.push('/mypage')} aria-label="マイページ">
-                            <UserIcon />
-                          </Button>
-                        )}
                         <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
                           <LogOut />
                         </Button>
-                      </>
                     ) : (
                       <Button variant="ghost" onClick={() => router.push('/login')}>
                         <LogIn />
