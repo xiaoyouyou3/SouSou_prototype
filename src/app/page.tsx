@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import * as Tone from 'tone';
-import { LogOut, User as UserIcon, LogIn, Download, Compass } from 'lucide-react';
+import { LogOut, User as UserIcon, LogIn, Download, Compass, Clapperboard } from 'lucide-react';
 import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
 import { generateEmopiaStyleMusic } from '@/ai/flows/generate-emopia-style-music';
@@ -149,9 +149,14 @@ export default function Home() {
     <main className="flex min-h-screen w-full flex-col items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-4xl space-y-8">
         <header className="flex w-full items-center justify-between">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/discover')} aria-label="発見ページ">
-              <Compass />
-          </Button>
+          <div className="flex items-center gap-2 self-start">
+             <Button variant="ghost" size="icon" onClick={() => router.push('/discover')} aria-label="発見ページ">
+                 <Compass />
+             </Button>
+             <Button variant="ghost" size="icon" onClick={() => router.push('/feed')} aria-label="フィード画面">
+                 <Clapperboard />
+             </Button>
+          </div>
           <div className="text-center">
             <div className="mb-4 inline-block">
                <img src="/logo_new.png" alt="SouSou Logo" width={200} height={200} />

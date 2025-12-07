@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Compass, Music, Search } from 'lucide-react';
+import { ArrowLeft, Compass, Music, Search, Clapperboard } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -138,7 +138,9 @@ export default function DiscoverPage() {
                 他のユーザーが作成した楽曲を聴いてみよう
             </p>
           </div>
-          <div className="w-10"></div>
+           <Button variant="ghost" size="icon" onClick={() => router.push('/feed')} aria-label="フィード画面">
+              <Clapperboard />
+          </Button>
         </header>
 
         <Card>
