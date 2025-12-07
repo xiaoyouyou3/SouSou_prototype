@@ -8,7 +8,7 @@ import { CombinePostsModal } from './combine-posts-modal';
 import { EditPostModal } from './edit-post-modal';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Midi } from '@tonejs/midi';
-import { Calendar, Combine, Download, Edit, Tag, Trash2, User, Bot, WandSparkles, Heart } from 'lucide-react';
+import { Calendar, Combine, Download, Edit, Tag, Trash2, User, Bot, WandSparkles, Heart, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { generatorTypes } from '@/lib/sousou-data';
@@ -173,14 +173,11 @@ export function UserPost({
     };
 
     const handleLikeClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
         if (onLikeToggle) {
             onLikeToggle(post, showAuthor);
         }
     };
     
-    const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
-
     return (
         <>
             <Accordion type="single" collapsible value={accordionValue} onValueChange={handleAccordionToggle}>
@@ -188,13 +185,13 @@ export function UserPost({
                     <div 
                         data-state={accordionValue === post.id ? 'open' : 'closed'}
                         className={cn(
-                            "relative rounded-lg border p-4 transition-all hover:bg-muted/50 data-[state=open]:bg-primary/20",
+                            "relative rounded-lg border p-4 transition-all data-[state=open]:bg-primary/20",
                             getMoodColors(post.mood)
                         )}
                     >
-                        <AccordionTrigger className="py-0 pr-40">
+                        <div className="flex items-center justify-between">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
-                                <div className="flex flex-col">
+                                <div className="flex flex-col pr-28">
                                     <h3 className="font-semibold text-lg">{post.title}</h3>
                                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                                         <Calendar className="h-4 w-4" />
@@ -212,52 +209,57 @@ export function UserPost({
                                     </div>
                                 )}
                             </div>
-                        </AccordionTrigger>
-                         <div className="absolute top-4 right-2 flex items-center gap-1" onClick={stopPropagation}>
-                            {user && onLikeToggle && (
-                                <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
-                                    <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
-                                </Button>
-                            )}
-                             <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
 
-                            {!showAuthor && (
-                                <>
-                                  {isCombineActionAvailable && (
-                                     <Button variant="ghost" size="icon" onClick={() => setIsCombineModalOpen(true)} title="この曲に別の曲を結合する">
-                                        <Combine className="h-4 w-4" />
+                             <div className="absolute top-4 right-2 flex items-center gap-1">
+                                {user && onLikeToggle && (
+                                    <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
+                                        <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
                                     </Button>
-                                  )}
-                                  <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
-                                      <Edit className="h-4 w-4" />
-                                  </Button>
-                                   <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" title="楽曲を削除する">
-                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                )}
+                                <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
+
+                                {!showAuthor && (
+                                    <>
+                                      {isCombineActionAvailable && (
+                                         <Button variant="ghost" size="icon" onClick={() => setIsCombineModalOpen(true)} title="この曲に別の曲を結合する">
+                                            <Combine className="h-4 w-4" />
                                         </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
-                                            {isDeleting ? '削除中...' : '削除'}
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                                </>
-                            )}
-                            <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts} title="MIDIファイルをダウンロード">
-                                <Download className="h-4 w-4" />
-                            </Button>
+                                      )}
+                                      <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
+                                          <Edit className="h-4 w-4" />
+                                      </Button>
+                                       <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="ghost" size="icon" title="楽曲を削除する">
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                            <AlertDialogTitle>本当に削除しますか？</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                この操作は元に戻せません。楽曲「{post.title}」を完全に削除します。
+                                            </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                            <AlertDialogCancel disabled={isDeleting}>キャンセル</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleDeleteRequest} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+                                                {isDeleting ? '削除中...' : '削除'}
+                                            </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                    </>
+                                )}
+                                <Button variant="ghost" size="icon" onClick={handleDownloadMidi} disabled={!parts} title="MIDIファイルをダウンロード">
+                                    <Download className="h-4 w-4" />
+                                </Button>
+                                 <AccordionTrigger>
+                                     <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                 </AccordionTrigger>
+                            </div>
                         </div>
+
                     </div>
                     <AccordionContent className="p-4">
                         <div className="mb-4 space-y-3">
