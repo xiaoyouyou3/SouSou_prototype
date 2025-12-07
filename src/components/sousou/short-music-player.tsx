@@ -145,8 +145,10 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
 
     Tone.Transport.bpm.value = post.tempo === 'slow' ? 80 : post.tempo === 'fast' ? 160 : 120;
     
-    Tone.Transport.scheduleOnce(() => {
-      onNext();
+    Tone.Transport.scheduleOnce((time) => {
+        Tone.Draw.schedule(() => {
+            onNext();
+        }, time);
     }, totalDuration);
 
     setIsReady(true);
