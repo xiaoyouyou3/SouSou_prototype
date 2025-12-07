@@ -109,11 +109,12 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
         if (progressAnimationRef.current) {
           cancelAnimationFrame(progressAnimationRef.current);
         }
+        setIsPlayerActive(false);
     } else {
         Tone.Transport.start();
         progressAnimationRef.current = requestAnimationFrame(updateProgress);
+        setIsPlayerActive(true);
     }
-    setIsPlayerActive(Tone.Transport.state === 'started');
   }
 
   useEffect(() => {
@@ -186,7 +187,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
     }
 
     return cleanup;
-  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration]);
+  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration, updateProgress]);
 
 
   useEffect(() => {
@@ -237,7 +238,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
   return (
     <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
        {/* Top content area */}
-       <main className="flex-none p-4 md:p-8 pt-16 space-y-4 z-10">
+       <main className="flex-none p-4 md:p-8 space-y-4 z-10">
            {/* Mute button now part of the main flow */}
            <div className="flex items-center justify-end">
                <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
