@@ -65,6 +65,8 @@ const prompt = ai.definePrompt({
   
   The title of the song should be evocative and in Japanese.
 
+  The total duration of the song MUST be approximately {{{duration}}} seconds. Make sure the last note ends near this duration.
+
   Return the title, chosen tempo, and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
   2. A 'tempo' key with one of the following string values: "slow", "normal", "fast".
@@ -72,7 +74,6 @@ const prompt = ai.definePrompt({
      - 'instrument': The name must be 'Piano'.
      - 'notes': An array of note objects, each with 'time', 'note', 'duration' properties in a format compatible with Tone.js/MIDI.
 
-  The total duration of the song should be approximately {{{duration}}} seconds.
   Ensure the music is not just technically correct, but rich in feeling, using dynamics and articulation implicitly through note placement and duration to express the mood.
   Most importantly, ensure there are no periods of silence longer than 1 second. The music must be continuous.
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
