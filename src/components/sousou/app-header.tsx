@@ -3,13 +3,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/firebase';
-import { LogOut, User as UserIcon, LogIn, Compass, Clapperboard, SquarePen, UserCircle } from 'lucide-react';
+import { LogOut, LogIn, Compass, Clapperboard, SquarePen, UserCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-interface AppHeaderProps {
-  // Add any props you might need in the future
-}
 
-export function AppHeader({}: AppHeaderProps) {
+export function AppHeader() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const router = useRouter();
@@ -28,40 +26,28 @@ export function AppHeader({}: AppHeaderProps) {
   ];
 
   return (
-    <header className="flex w-full items-center justify-between p-4 flex-shrink-0">
-      <div className="flex items-center gap-2">
-        <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
-        <h1 className="font-headline text-xl font-bold tracking-tight text-foreground hidden sm:block">
-          SouSou
-        </h1>
-      </div>
-
-      <nav className="hidden md:flex items-center gap-2">
+    <footer className="sticky bottom-0 z-10 flex w-full items-center justify-center border-t bg-background/95 p-2 backdrop-blur-sm md:hidden">
+      <nav className="flex w-full items-center justify-around">
         {navLinks.map(link => {
           const Icon = link.icon;
-          if (pathname === link.href) return null;
+          const isActive = pathname === link.href;
           return (
-            <Button key={link.href} variant="ghost" size="sm" onClick={() => router.push(link.href)}>
-              <Icon /> {link.label}
+            <Button
+              key={link.href}
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push(link.href)}
+              className={cn(
+                "flex h-auto flex-col items-center justify-center gap-1 p-2",
+                isActive ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              <Icon className="h-6 w-6" />
+              <span className="text-xs">{link.label}</span>
             </Button>
           );
         })}
       </nav>
-
-      <div className="flex items-center gap-2">
-        {isUserLoading ? (
-          <div className="h-9 w-24 animate-pulse rounded-md bg-muted"></div>
-        ) : user ? (
-          <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="ログアウト">
-            <LogOut />
-          </Button>
-        ) : (
-          <Button onClick={() => router.push('/login')}>
-            <LogIn />
-            ログイン
-          </Button>
-        )}
-      </div>
-    </header>
+    </footer>
   );
 }

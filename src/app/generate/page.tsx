@@ -141,8 +141,15 @@ export default function GeneratePage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <AppHeader />
-      <main className="flex flex-grow flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
+      <header className="flex w-full items-center justify-between p-4 flex-shrink-0 border-b">
+        <div className="flex items-center gap-2">
+            <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
+            <h1 className="font-headline text-xl font-bold tracking-tight text-foreground hidden sm:block">
+            SouSou
+            </h1>
+        </div>
+        </header>
+      <main className="flex flex-grow flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
         <div className="w-full max-w-4xl space-y-8">
             <div className="text-center">
               <p className="mt-4 text-lg text-muted-foreground">
@@ -190,6 +197,7 @@ export default function GeneratePage() {
           )}
         </div>
       </main>
+      <AppHeader />
     </div>
   );
 }

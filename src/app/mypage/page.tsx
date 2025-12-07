@@ -112,6 +112,7 @@ export default function MyPage() {
         const newPostData = {
             userId: user.uid,
             authorEmail: user.email,
+            authorDisplayName: user.displayName,
             title: newTitle,
             mood: sourcePost.mood,
             genre: sourcePost.genre,
@@ -246,8 +247,15 @@ export default function MyPage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <AppHeader />
-      <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto">
+      <header className="flex w-full items-center justify-between p-4 flex-shrink-0 border-b">
+        <div className="flex items-center gap-2">
+            <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
+            <h1 className="font-headline text-xl font-bold tracking-tight text-foreground hidden sm:block">
+            SouSou
+            </h1>
+        </div>
+        </header>
+      <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
         <div className="w-full max-w-4xl space-y-8">
           <header className="text-center">
              <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary">
@@ -319,6 +327,7 @@ export default function MyPage() {
 
         </div>
       </main>
+      <AppHeader />
     </div>
   );
 }

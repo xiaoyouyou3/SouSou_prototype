@@ -44,7 +44,7 @@ export default function DiscoverPage() {
         return true;
       }
       // 2. Search in authorEmail
-      if (post.authorEmail?.toLowerCase().includes(lowercasedTerm)) {
+      if (post.authorDisplayName?.toLowerCase().includes(lowercasedTerm) || post.authorEmail?.toLowerCase().includes(lowercasedTerm)) {
         return true;
       }
       // 3. Search in genre
@@ -123,8 +123,8 @@ export default function DiscoverPage() {
 
   return (
     <div className="flex h-screen w-full flex-col">
-      <AppHeader />
-      <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto">
+      
+      <main className="flex flex-grow flex-col items-center p-4 sm:p-8 overflow-y-auto mb-16 md:mb-0">
         <div className="w-full max-w-4xl space-y-8">
           <header className="text-center">
              <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-4">
@@ -188,6 +188,7 @@ export default function DiscoverPage() {
 
         </div>
       </main>
+      <AppHeader />
     </div>
   );
 }
