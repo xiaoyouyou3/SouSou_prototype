@@ -6,7 +6,7 @@ import { LogOut, User as UserIcon, LogIn, Download, Compass } from 'lucide-react
 import { MoodGenreForm, FormValues } from '@/components/sousou/mood-genre-form';
 import MusicPlayer from '@/components/sousou/music-player';
 import { generateEmopiaStyleMusic } from '@/ai/flows/generate-emopia-style-music';
-import type { GenerateSheetMusicOutput, InstrumentPart } from '@/components/sousou/mood-genre-form';
+import type { GenerateSheetMusicOutput } from '@/components/sousou/mood-genre-form';
 import { useUser, useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
