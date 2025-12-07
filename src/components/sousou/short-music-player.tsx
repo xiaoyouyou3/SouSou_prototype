@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useAuth } from '@/firebase';
 import { doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '../ui/button';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 interface ShortMusicPlayerProps {
   post: any;
@@ -39,6 +39,8 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+
   const [isReady, setIsReady] = useState(false);
   const [isPlayerActive, setIsPlayerActive] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -231,10 +233,16 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
     await auth.signOut();
     router.push('/');
   };
+  
+  const navLinks = [
+    { href: '/discover', label: '発見', icon: Compass },
+    { href: '/feed', label: 'フィード', icon: Clapperboard },
+    { href: '/', label: '音楽生成', icon: SquarePen },
+    { href: '/mypage', label: 'マイページ', icon: UserCircle },
+  ];
 
   return (
     <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
-        {/* Top Section */}
         <header className="flex-shrink-0 p-4 border-b border-foreground/10">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -242,10 +250,15 @@ export function ShortMusicPlayer({ post, isPlaying, onNext, isMuted, onMuteToggl
                     <span className="font-bold text-xl">SouSou</span>
                 </div>
                 <nav className="hidden md:flex items-center gap-2">
-                    <Button variant="ghost" size="sm" onClick={() => router.push('/discover')}><Compass /> 発見</Button>
-                    <Button variant="ghost" size="sm" onClick={() => router.push('/feed')}><Clapperboard /> フィード</Button>
-                    <Button variant="ghost" size="sm" onClick={() => router.push('/')}><SquarePen /> 音楽生成</Button>
-                    <Button variant="ghost" size="sm" onClick={() => router.push('/mypage')}><UserCircle/> マイページ</Button>
+                    {navLinks.map(link => {
+                      const Icon = link.icon;
+                      if (pathname === link.href) return null;
+                      return (
+                        <Button key={link.href} variant="ghost" size="sm" onClick={() => router.push(link.href)}>
+                          <Icon /> {link.label}
+                        </Button>
+                      );
+                    })}
                     {user && <Button variant="ghost" size="sm" onClick={handleLogout}><LogOut /> サインアウト</Button>}
                 </nav>
                 <div className="flex items-center gap-2">
