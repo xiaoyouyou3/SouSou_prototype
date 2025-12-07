@@ -2,15 +2,14 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, SkipBack, Compass, Clapperboard, SquarePen, UserCircle, LogOut, LogIn } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, SkipBack } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore, useAuth } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '../ui/button';
-import { usePathname, useRouter } from 'next/navigation';
 
 interface ShortMusicPlayerProps {
   post: any;
@@ -38,11 +37,8 @@ const getMoodColors = (mood?: string) => {
 };
 
 export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onMuteToggle, isFirst, isLast }: ShortMusicPlayerProps) {
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const firestore = useFirestore();
-  const auth = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
 
   const [progress, setProgress] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
@@ -159,7 +155,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
                   }
               }, partData.notes).start(0);
 
-              tonePart.loop = false;
+              tonePart.loop = true;
               toneParts.current.push(tonePart);
           });
 
@@ -174,10 +170,8 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
           
           Tone.Transport.scheduleOnce((time) => {
               Tone.Draw.schedule(() => {
-                if (Tone.Transport.state === 'started' && !isLast) {
+                if (Tone.Transport.state === 'started') {
                     onNext();
-                } else {
-                    handlePlayPause(); // Pause at the end of the last song
                 }
               }, time);
           }, totalDuration);
@@ -192,7 +186,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
     }
 
     return cleanup;
-  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration, isLast]);
+  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration]);
 
 
   useEffect(() => {
@@ -239,28 +233,11 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
     if (post.authorEmail) return post.authorEmail.split('@')[0];
     return '匿名ユーザー';
   };
-
-  const handleLogout = async () => {
-    await auth.signOut();
-    router.push('/login');
-  };
   
-  const navLinks = [
-    { href: '/', label: 'フィード', icon: Clapperboard },
-    { href: '/discover', label: '発見', icon: Compass },
-    { href: '/generate', label: '音楽生成', icon: SquarePen },
-    { href: '/mypage', label: 'マイページ', icon: UserCircle },
-  ];
-
   return (
     <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
         <header className="absolute top-0 left-0 right-0 z-10 p-4">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <img src="/logo_new.png" alt="SouSou Logo" className="h-8 w-8" />
-                    <span className="font-bold text-xl hidden sm:inline text-white/90">SouSou</span>
-                </div>
-                
+            <div className="flex items-center justify-end">
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
                         {isMuted ? <VolumeX /> : <Volume2 />}
@@ -270,7 +247,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
         </header>
 
         {/* Middle Section for content */}
-        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto pt-20 pb-4">
+        <main className="flex-grow flex flex-col justify-end p-4 md:p-8 space-y-4 overflow-y-auto pt-20 pb-20">
             {/* Song Info */}
             <div className="space-y-4 bg-black/30 backdrop-blur-sm p-4 rounded-lg border border-white/10">
                 <div className="flex items-center gap-3">
@@ -317,59 +294,86 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
         </main>
         
         {/* Bottom Navigation */}
-        <footer className="sticky bottom-0 z-10 flex w-full items-center justify-center border-t bg-background/95 p-2 backdrop-blur-sm">
-          <nav className="flex w-full items-center justify-around">
-            {navLinks.map(link => {
-              const Icon = link.icon;
-              const isActive = pathname === link.href;
-              if (isActive) return null;
-              return (
-                <Button
-                  key={link.href}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => router.push(link.href)}
-                  className={cn(
-                    "flex h-auto flex-col items-center justify-center gap-1 p-2",
-                    "text-muted-foreground",
-                  )}
-                >
-                  <Icon className="h-6 w-6" />
-                  <span className="text-xs">{link.label}</span>
-                </Button>
-              );
-            })}
-             {isUserLoading ? (
-              <div className="h-9 w-9 animate-pulse rounded-md bg-muted-foreground/20"></div>
-            ) : user ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleLogout}
-                className={cn(
-                  "flex h-auto flex-col items-center justify-center gap-1 p-2",
-                  "text-muted-foreground"
-                )}
-              >
-                <LogOut className="h-6 w-6" />
-                <span className="text-xs">ログアウト</span>
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push('/login')}
-                className={cn(
-                  "flex h-auto flex-col items-center justify-center gap-1 p-2",
-                  "text-muted-foreground"
-                )}
-              >
-                <LogIn className="h-6 w-6" />
-                <span className="text-xs">ログイン</span>
-              </Button>
-            )}
-          </nav>
-        </footer>
+        <AppHeader />
     </div>
+  );
+}
+
+// NOTE: AppHeader is defined here to avoid circular dependency issues and keep player self-contained.
+// In a real app, this might be handled differently (e.g., global layout).
+import { LogIn, LogOut, Compass, Clapperboard, SquarePen, UserCircle } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { usePathname, useRouter } from 'next/navigation';
+
+function AppHeader() {
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
+  
+  const navLinks = [
+    { href: '/', label: 'フィード', icon: Clapperboard },
+    { href: '/discover', label: '発見', icon: Compass },
+    { href: '/generate', label: '音楽生成', icon: SquarePen },
+    { href: '/mypage', label: 'マイページ', icon: UserCircle },
+  ];
+
+ return (
+    <footer className="absolute bottom-0 z-10 flex w-full items-center justify-center border-t border-white/10 bg-black/30 p-2 backdrop-blur-sm">
+      <nav className="flex w-full items-center justify-around">
+        {navLinks.map(link => {
+          const Icon = link.icon;
+          // The root path '/' now corresponds to the feed, which is this player.
+          // We don't want to show a link to the page we are already on.
+          if (pathname === link.href) return null;
+          return (
+            <Button
+              key={link.href}
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push(link.href)}
+              className={cn(
+                "flex h-auto flex-col items-center justify-center gap-1 p-2 text-white/70 hover:text-white"
+              )}
+            >
+              <Icon className="h-6 w-6" />
+              <span className="text-xs">{link.label}</span>
+            </Button>
+          );
+        })}
+         {isUserLoading ? (
+          <div className="h-9 w-9 animate-pulse rounded-md bg-white/20"></div>
+        ) : user ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleLogout}
+            className={cn(
+              "flex h-auto flex-col items-center justify-center gap-1 p-2 text-white/70 hover:text-white"
+            )}
+          >
+            <LogOut className="h-6 w-6" />
+            <span className="text-xs">ログアウト</span>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push('/login')}
+            className={cn(
+              "flex h-auto flex-col items-center justify-center gap-1 p-2 text-white/70 hover:text-white"
+            )}
+          >
+            <LogIn className="h-6 w-6" />
+            <span className="text-xs">ログイン</span>
+          </Button>
+        )}
+      </nav>
+    </footer>
   );
 }
