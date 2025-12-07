@@ -4,9 +4,10 @@ import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useUser, useStorage } from '@/firebase';
+import { useUser } from '@/firebase';
 import { updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useStorage } from '@/firebase/storage/use-storage';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,10 +42,9 @@ export function ProfileEditor() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isProfileSubmitting, setIsProfileSubmitting] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isPasswordSubmitting, setIsPasswordSubmitting] = useState(false);
   const [reauthPassword, setReauthPassword] = useState('');
-  const [isReauthDialogOpen, setIsReauthDialogOpen] = useState(false);
-  const [pendingPasswordForm, setPendingPasswordForm] = useState<PasswordFormValues | null>(null);
   const [reauthError, setReauthError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -101,14 +101,9 @@ export function ProfileEditor() {
       setIsProfileSubmitting(false);
     }
   };
-
-  const onPasswordSubmit = (values: PasswordFormValues) => {
-    setPendingPasswordForm(values);
-    setIsReauthDialogOpen(true);
-  };
   
-  const handleReauthAndChangePassword = async () => {
-    if (!user || !user.email || !pendingPasswordForm) return;
+  const handleReauthAndChangePassword = async (values: PasswordFormValues) => {
+    if (!user || !user.email) return;
 
     setIsPasswordSubmitting(true);
     setReauthError(null);
@@ -117,11 +112,10 @@ export function ProfileEditor() {
       const credential = EmailAuthProvider.credential(user.email, reauthPassword);
       await reauthenticateWithCredential(user, credential);
       
-      await updatePassword(user, pendingPasswordForm.newPassword);
+      await updatePassword(user, values.newPassword);
       
       toast({ title: '成功', description: 'パスワードを更新しました。' });
-      setIsReauthDialogOpen(false);
-      setPendingPasswordForm(null);
+      setIsPasswordDialogOpen(false);
       setReauthPassword('');
       passwordForm.reset();
 
@@ -146,7 +140,7 @@ export function ProfileEditor() {
         <DialogHeader>
           <DialogTitle>プロフィール設定</DialogTitle>
           <DialogDescription>
-            表示名、プロフィール画像、パスワードを変更できます。
+            表示名とプロフィール画像を変更できます。
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
@@ -211,91 +205,88 @@ export function ProfileEditor() {
 
           <Separator className="my-4" />
 
-          <div>
+          <div className="space-y-2">
              <h3 className="text-lg font-medium flex items-center gap-2">
                 <KeyRound />
-                パスワード変更
+                パスワード
             </h3>
-             <p className="text-sm text-muted-foreground mt-1">
+             <p className="text-sm text-muted-foreground">
                 セキュリティのため、パスワード変更時には現在のパスワードの入力が必要です。
             </p>
-          </div>
-          <Form {...passwordForm}>
-            <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="mt-4 space-y-4">
-               <div className="relative">
-                <FormField
-                    control={passwordForm.control}
-                    name="newPassword"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>新しいパスワード</FormLabel>
-                         <FormControl>
-                            <Input type={showPassword ? 'text' : 'password'} placeholder="••••••" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-              </div>
-               <div className="relative">
-                <FormField
-                    control={passwordForm.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>新しいパスワード（確認用）</FormLabel>
-                        <FormControl>
-                            <Input type={showPassword ? 'text' : 'password'} placeholder="••••••" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-               </div>
-                <div className="flex items-center space-x-2">
-                    <button type="button" onClick={() => setShowPassword(p => !p)} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-2">
-                        {showPassword ? <EyeOff /> : <Eye />}
-                        {showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
-                    </button>
-                </div>
-
-              <Button type="submit">
+            <Button type="button" variant="outline" onClick={() => setIsPasswordDialogOpen(true)}>
                 パスワードを変更する
-              </Button>
-            </form>
-          </Form>
+            </Button>
+          </div>
         </div>
       </DialogContent>
 
-      <Dialog open={isReauthDialogOpen} onOpenChange={setIsReauthDialogOpen}>
+      <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>本人確認</DialogTitle>
+            <DialogTitle>パスワードを変更</DialogTitle>
             <DialogDescription>
-              セキュリティのため、現在のパスワードを再度入力してください。
+              新しいパスワードと現在のパスワードを入力してください。
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-             <div className="space-y-2">
-                <Label htmlFor="reauth-password">現在のパスワード</Label>
-                <Input 
-                    id="reauth-password"
-                    type="password"
-                    value={reauthPassword}
-                    onChange={(e) => setReauthPassword(e.target.value)}
-                    placeholder="••••••"
-                />
-            </div>
-            {reauthError && <p className="text-sm text-destructive">{reauthError}</p>}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsReauthDialogOpen(false)} disabled={isPasswordSubmitting}>
-              キャンセル
-            </Button>
-            <Button onClick={handleReauthAndChangePassword} disabled={isPasswordSubmitting || !reauthPassword}>
-              {isPasswordSubmitting ? '処理中...' : '確認してパスワードを変更'}
-            </Button>
-          </DialogFooter>
+          <Form {...passwordForm}>
+            <form onSubmit={passwordForm.handleSubmit(handleReauthAndChangePassword)} className="space-y-4 py-2">
+               <FormField
+                  control={passwordForm.control}
+                  name="newPassword"
+                  render={({ field }) => (
+                  <FormItem>
+                      <FormLabel>新しいパスワード</FormLabel>
+                       <FormControl>
+                          <Input type={showPassword ? 'text' : 'password'} placeholder="••••••" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                  </FormItem>
+                  )}
+              />
+              <FormField
+                  control={passwordForm.control}
+                  name="confirmPassword"
+                  render={({ field }) => (
+                  <FormItem>
+                      <FormLabel>新しいパスワード（確認用）</FormLabel>
+                      <FormControl>
+                          <Input type={showPassword ? 'text' : 'password'} placeholder="••••••" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                  </FormItem>
+                  )}
+              />
+              <div className="flex items-center space-x-2">
+                  <button type="button" onClick={() => setShowPassword(p => !p)} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-2">
+                      {showPassword ? <EyeOff /> : <Eye />}
+                      {showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
+                  </button>
+              </div>
+
+               <Separator className="my-4" />
+
+              <div className="space-y-2">
+                  <Label htmlFor="reauth-password">現在のパスワード</Label>
+                  <Input 
+                      id="reauth-password"
+                      type="password"
+                      value={reauthPassword}
+                      onChange={(e) => setReauthPassword(e.target.value)}
+                      placeholder="現在のパスワードを入力"
+                  />
+              </div>
+              {reauthError && <p className="text-sm text-destructive">{reauthError}</p>}
+           
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="outline" onClick={() => setIsPasswordDialogOpen(false)} disabled={isPasswordSubmitting}>
+                キャンセル
+              </Button>
+              <Button type="submit" disabled={isPasswordSubmitting || !reauthPassword}>
+                {isPasswordSubmitting ? '処理中...' : '確認してパスワードを変更'}
+              </Button>
+            </DialogFooter>
+          </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </>
