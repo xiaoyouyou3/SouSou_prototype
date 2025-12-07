@@ -70,7 +70,7 @@ const prompt = ai.definePrompt({
   2. A 'tempo' key with one of the following string values: "slow", "normal", "fast".
   3. A 'parts' key with an array containing exactly one instrument part. This part object must have:
      - 'instrument': The name must be 'Piano'.
-     - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
+     - 'notes': An array of note objects, each with 'time', 'note', 'duration' properties.
 
   The total duration of the song should be approximately {{{duration}}} seconds.
   Ensure the music is not just technically correct, but rich in feeling, using dynamics and articulation implicitly through note placement and duration to express the mood.
@@ -89,7 +89,41 @@ const generateEmopiaStyleMusicFlow = ai.defineFlow(
     outputSchema: GenerateSheetMusicOutputSchema,
   },
   async input => {
-    const { output } = await prompt(input);
-    return output!;
+    try {
+      console.log('Attempting to generate music with Gemini...');
+      const { output } = await prompt(input);
+      if (!output) {
+        throw new Error('Gemini returned no output.');
+      }
+      return output;
+    } catch (geminiError: any) {
+      console.error('Gemini failed:', geminiError.message);
+
+      if (
+        geminiError.message.includes('429') ||
+        geminiError.message.includes('503') ||
+        geminiError.message.includes('server error') ||
+        geminiError.message.includes('overloaded') ||
+        geminiError.message.includes('quota')
+      ) {
+        try {
+          console.log('Gemini failed. Falling back to Groq...');
+          const { output } = await ai.generate({
+            model: 'grok/llama3-8b-8192',
+            prompt: prompt.prompt,
+            input: input,
+            output: { schema: GenerateSheetMusicOutputSchema },
+          });
+          if (!output) {
+             throw new Error('Groq also returned no output.');
+          }
+          return output;
+        } catch (grokError: any) {
+          console.error('Groq also failed:', grokError.message);
+          throw new Error('Both Gemini and Groq failed to generate music.');
+        }
+      }
+      throw geminiError;
+    }
   }
 );
