@@ -31,8 +31,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  serverActions: {
-    bodyTimeout: 300,
+  experimental: {
+    serverActions: {
+      bodyTimeout: 300,
+    },
   },
 };
 
