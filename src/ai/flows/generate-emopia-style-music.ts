@@ -75,6 +75,8 @@ const prompt = ai.definePrompt({
      - 'notes': An array of note objects, each with 'time', 'note', 'duration' properties in a format compatible with Tone.js/MIDI.
 
   Ensure the music is not just technically correct, but rich in feeling, using dynamics and articulation implicitly through note placement and duration to express the mood.
+  Ensure that for a single instrument, notes do not overlap in time.
+  Do not generate notes that are too short, as they can cause clicking noises.
   Most importantly, ensure there are no periods of silence longer than 1 second. The music must be continuous.
   Do not include any other text, formatting, or markdown backticks in your response, only the valid JSON object.
 
