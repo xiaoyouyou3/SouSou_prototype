@@ -45,7 +45,8 @@ export function UserPost({
     onDelete,
     onLikeToggle,
     isCombineActionAvailable,
-    otherPosts = []
+    otherPosts = [],
+    playerRef
 }: { 
     post: any, 
     showAuthor?: boolean, 
@@ -54,7 +55,8 @@ export function UserPost({
     onDelete?: (postToDelete: any) => Promise<void>,
     onLikeToggle?: (postToLike: any, isPublic: boolean) => Promise<void>,
     isCombineActionAvailable?: boolean,
-    otherPosts?: any[]
+    otherPosts?: any[],
+    playerRef?: React.Ref<{ stop: () => void; }>
 }) {
     const { user } = useUser();
     const [parts, setParts] = useState<any[] | null>(null);
@@ -114,9 +116,9 @@ export function UserPost({
     return (
         <>
             <AccordionItem value={post.id} className={cn("border-b-0 rounded-lg border transition-all", getMoodColors(post.mood))}>
-                 <div className="relative flex items-center p-4">
+                <div className="relative flex items-center p-4">
                     <AccordionTrigger className="flex-1 p-0 hover:no-underline" onClick={handleAccordionTriggerClick}>
-                        <div className="flex-1 pr-4 min-w-[200px] text-left">
+                        <div className="flex-1 pr-12 min-w-[200px] text-left">
                             <h3 className="font-semibold text-lg">{post.title}</h3>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
                                 <div className="flex items-center gap-2">
@@ -135,7 +137,7 @@ export function UserPost({
                         </div>
                     </AccordionTrigger>
                     
-                    <div className="absolute top-1/2 -translate-y-1/2 right-2 flex items-center gap-1">
+                    <div className="absolute top-1/2 -translate-y-1/2 right-12 flex items-center gap-1">
                         {user && onLikeToggle && (
                             <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
                                 <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
@@ -203,7 +205,7 @@ export function UserPost({
                         )}
                     </div>
                     {parts ? (
-                        <MusicPlayer title={post.title} parts={parts} mood={post.mood} />
+                        <MusicPlayer ref={playerRef} title={post.title} parts={parts} mood={post.mood} />
                     ) : (
                         <div className="flex items-center justify-center h-24">
                             <p>楽曲を読み込み中...</p>

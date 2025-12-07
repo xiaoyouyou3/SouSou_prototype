@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useCallback } from 'react';
+import { useEffect, useMemo, useCallback, useState, useRef } from 'react';
 import * as Tone from 'tone';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
@@ -22,7 +22,26 @@ export default function MyPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [openPostId, setOpenPostId] = useState<string | undefined>();
   
+  const playerRefs = useRef<Map<string, { stop: () => void }>>(new Map());
+  const prevOpenPostIdRef = useRef<string | undefined>();
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    const prevId = prevOpenPostIdRef.current;
+    if (prevId && prevId !== openPostId) {
+      playerRefs.current.get(prevId)?.stop();
+    }
+    prevOpenPostIdRef.current = openPostId;
+  }, [openPostId]);
+
+
   const postsCollectionRef = useMemoFirebase(() => {
     if (!user) return null;
     return collection(firestore, `users/${user.uid}/posts`);
@@ -34,12 +53,6 @@ export default function MyPage() {
   }, [postsCollectionRef]);
 
   const { data: posts, isLoading: isLoadingPosts, error } = useCollection(postsQuery);
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
 
   const handlePostUpdate = (updatedPost: any) => {
     // This function is now a placeholder as useCollection handles real-time updates.
@@ -249,7 +262,7 @@ export default function MyPage() {
   return (
     <div className="flex h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8 sm:pb-24">
+        <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8">
           <header className="text-center">
              <Avatar className="w-24 h-24 mx-auto mb-4 border-2 border-primary">
                 <AvatarImage src={user.photoURL || undefined} alt={getDisplayName()} />
@@ -289,7 +302,7 @@ export default function MyPage() {
                       </div>
                   )}
                   {!isLoadingPosts && posts && posts.length > 0 && (
-                      <Accordion type="single" collapsible className="space-y-4">
+                      <Accordion type="single" collapsible className="space-y-4" value={openPostId} onValueChange={setOpenPostId}>
                           {posts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
@@ -300,6 +313,13 @@ export default function MyPage() {
                                   onLikeToggle={handleLikeToggle}
                                   isCombineActionAvailable={(posts?.length || 0) > 1}
                                   otherPosts={posts.filter(p => p.id !== post.id)}
+                                  playerRef={ref => {
+                                      if (ref) {
+                                          playerRefs.current.set(post.id, ref);
+                                      } else {
+                                          playerRefs.current.delete(post.id);
+                                      }
+                                  }}
                               />
                           ))}
                       </Accordion>

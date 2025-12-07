@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
@@ -21,6 +21,19 @@ export default function DiscoverPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
+  const [openPostId, setOpenPostId] = useState<string | undefined>();
+  
+  const playerRefs = useRef<Map<string, { stop: () => void }>>(new Map());
+  const prevOpenPostIdRef = useRef<string | undefined>();
+
+  useEffect(() => {
+    const prevId = prevOpenPostIdRef.current;
+    if (prevId && prevId !== openPostId) {
+      playerRefs.current.get(prevId)?.stop();
+    }
+    prevOpenPostIdRef.current = openPostId;
+  }, [openPostId]);
+
 
   const postsCollectionRef = useMemoFirebase(() => {
     return collection(firestore, 'public_posts');
@@ -125,7 +138,7 @@ export default function DiscoverPage() {
   return (
     <div className="flex h-screen w-full flex-col">
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8 sm:pb-24">
+        <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8">
           <header className="text-center">
              <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-4">
               <Compass className="h-10 w-10 text-primary-foreground" />
@@ -162,13 +175,20 @@ export default function DiscoverPage() {
                       </div>
                   )}
                   {!isLoadingPosts && filteredPosts.length > 0 && (
-                      <Accordion type="single" collapsible className="space-y-4">
+                      <Accordion type="single" collapsible className="space-y-4" value={openPostId} onValueChange={setOpenPostId}>
                           {filteredPosts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
                                   post={post} 
                                   showAuthor={true}
                                   onLikeToggle={() => handleLikeToggle(post)}
+                                  playerRef={ref => {
+                                      if (ref) {
+                                          playerRefs.current.set(post.id, ref);
+                                      } else {
+                                          playerRefs.current.delete(post.id);
+                                      }
+                                  }}
                               />
                           ))}
                       </Accordion>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
 import * as Tone from 'tone';
 import { Play, Pause, StopCircle, RefreshCw, Music2, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,7 +56,7 @@ const getMoodColors = (mood?: string) => {
     }
 };
 
-export default function MusicPlayer({ title, parts, mood }: MusicPlayerProps) {
+const MusicPlayer = forwardRef<{ stop: () => void }, MusicPlayerProps>(({ title, parts, mood }, ref) => {
   const { toast } = useToast();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -159,6 +159,13 @@ export default function MusicPlayer({ title, parts, mood }: MusicPlayerProps) {
     }
   }, [totalDuration]);
 
+  useImperativeHandle(ref, () => ({
+      stop: () => {
+          if (Tone.Transport.state !== 'stopped') {
+              Tone.Transport.stop();
+          }
+      },
+  }));
 
   useEffect(() => {
     const setup = async () => {
@@ -317,6 +324,7 @@ export default function MusicPlayer({ title, parts, mood }: MusicPlayerProps) {
       </CardContent>
     </Card>
   );
-}
+});
 
-    
+MusicPlayer.displayName = 'MusicPlayer';
+export default MusicPlayer;
