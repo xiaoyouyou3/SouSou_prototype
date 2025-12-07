@@ -1,17 +1,18 @@
 'use client';
 
-import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Compass, Music, Search } from 'lucide-react';
+import { Compass, Music, Search, Volume2, VolumeX } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/sousou/app-header';
-import { Accordion } from '@/components/ui/accordion';
+import * as Tone from 'tone';
+import { MuteButton } from '@/components/sousou/mute-button';
 
 const POST_LIMIT = 50;
 
@@ -21,20 +22,7 @@ export default function DiscoverPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [openPostId, setOpenPostId] = useState<string | undefined>();
   
-  const playerRefs = useRef<Map<string, { stop: () => void }>>(new Map());
-  const prevOpenPostIdRef = useRef<string | undefined>();
-
-  useEffect(() => {
-    const prevId = prevOpenPostIdRef.current;
-    if (prevId && prevId !== openPostId) {
-      playerRefs.current.get(prevId)?.stop();
-    }
-    prevOpenPostIdRef.current = openPostId;
-  }, [openPostId]);
-
-
   const postsCollectionRef = useMemoFirebase(() => {
     return collection(firestore, 'public_posts');
   }, [firestore]);
@@ -136,7 +124,8 @@ export default function DiscoverPage() {
 
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="relative flex h-screen w-full flex-col">
+      <MuteButton />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8">
           <header className="text-center">
@@ -175,23 +164,16 @@ export default function DiscoverPage() {
                       </div>
                   )}
                   {!isLoadingPosts && filteredPosts.length > 0 && (
-                      <Accordion type="single" collapsible className="space-y-4" value={openPostId} onValueChange={setOpenPostId}>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                           {filteredPosts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
                                   post={post} 
                                   showAuthor={true}
                                   onLikeToggle={() => handleLikeToggle(post)}
-                                  playerRef={ref => {
-                                      if (ref) {
-                                          playerRefs.current.set(post.id, ref);
-                                      } else {
-                                          playerRefs.current.delete(post.id);
-                                      }
-                                  }}
                               />
                           ))}
-                      </Accordion>
+                      </div>
                   )}
                   {!isLoadingPosts && filteredPosts.length === 0 && (
                       <div className="text-center text-muted-foreground py-8">

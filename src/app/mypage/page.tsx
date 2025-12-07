@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, orderBy, doc, writeBatch, serverTimestamp, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Edit, Music, User as UserIcon } from 'lucide-react';
+import { Edit, Music, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -15,32 +15,19 @@ import { ProfileEditor } from '@/components/sousou/profile-editor';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { AppHeader } from '@/components/sousou/app-header';
-import { Accordion } from '@/components/ui/accordion';
+import { MuteButton } from '@/components/sousou/mute-button';
 
 export default function MyPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const [openPostId, setOpenPostId] = useState<string | undefined>();
-  
-  const playerRefs = useRef<Map<string, { stop: () => void }>>(new Map());
-  const prevOpenPostIdRef = useRef<string | undefined>();
   
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
-
-  useEffect(() => {
-    const prevId = prevOpenPostIdRef.current;
-    if (prevId && prevId !== openPostId) {
-      playerRefs.current.get(prevId)?.stop();
-    }
-    prevOpenPostIdRef.current = openPostId;
-  }, [openPostId]);
-
 
   const postsCollectionRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -260,7 +247,8 @@ export default function MyPage() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="relative flex h-screen w-full flex-col">
+       <MuteButton />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8">
           <header className="text-center">
@@ -302,7 +290,7 @@ export default function MyPage() {
                       </div>
                   )}
                   {!isLoadingPosts && posts && posts.length > 0 && (
-                      <Accordion type="single" collapsible className="space-y-4" value={openPostId} onValueChange={setOpenPostId}>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                           {posts.map((post: any) => (
                               <UserPost 
                                   key={post.id} 
@@ -313,16 +301,9 @@ export default function MyPage() {
                                   onLikeToggle={handleLikeToggle}
                                   isCombineActionAvailable={(posts?.length || 0) > 1}
                                   otherPosts={posts.filter(p => p.id !== post.id)}
-                                  playerRef={ref => {
-                                      if (ref) {
-                                          playerRefs.current.set(post.id, ref);
-                                      } else {
-                                          playerRefs.current.delete(post.id);
-                                      }
-                                  }}
                               />
                           ))}
-                      </Accordion>
+                      </div>
                   )}
                   {!isLoadingPosts && (!posts || posts.length === 0) && (
                       <div className="text-center text-muted-foreground py-8">

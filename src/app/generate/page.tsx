@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AppHeader } from '@/components/sousou/app-header';
+import { MuteButton } from '@/components/sousou/mute-button';
 
 export default function GeneratePage() {
   const [isPending, startTransition] = useTransition();
@@ -140,7 +141,8 @@ export default function GeneratePage() {
   };
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="relative flex h-screen w-full flex-col">
+      <MuteButton />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8 sm:pb-24">
             <div className="text-center">
