@@ -67,7 +67,7 @@ const prompt = ai.definePrompt({
 
   Return the title, chosen tempo, and sheet music as a valid JSON object. The JSON must contain:
   1. A 'title' key with a creative song title in Japanese.
-  2. A 'tempo' key with one of the following string values: "slow", "normal", or "fast".
+  2. A 'tempo' key with one of the following string values: "slow", "normal", "fast".
   3. A 'parts' key with an array containing exactly one instrument part. This part object must have:
      - 'instrument': The name must be 'Piano'.
      - 'notes': An array of note objects, each with 'time', 'note', and 'duration' properties.
@@ -89,7 +89,7 @@ const generateEmopiaStyleMusicFlow = ai.defineFlow(
     outputSchema: GenerateSheetMusicOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const { output } = await prompt(input);
     return output!;
   }
 );
