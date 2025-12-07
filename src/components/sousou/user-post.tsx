@@ -39,7 +39,7 @@ const getMoodColors = (mood?: string) => {
 };
 
 export function UserPost({ 
-    post: initialPost, 
+    post, 
     showAuthor = false, 
     onUpdate,
     onCombine,
@@ -58,7 +58,6 @@ export function UserPost({
     otherPosts?: any[]
 }) {
     const { user } = useUser();
-    const [post, setPost] = useState(initialPost);
     const [parts, setParts] = useState<any[] | null>(null);
     const [isEditing, setIsEditing] = useState(false);
     const [isCombineModalOpen, setIsCombineModalOpen] = useState(false);
@@ -151,10 +150,8 @@ export function UserPost({
     };
 
     const handlePostUpdate = (updatedData: any) => {
-        const updatedPost = { ...post, ...updatedData };
-        setPost(updatedPost);
         if (onUpdate) {
-            onUpdate(updatedPost);
+            onUpdate({ ...post, ...updatedData });
         }
     };
     
@@ -173,6 +170,7 @@ export function UserPost({
     };
 
     const handleLikeClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
         if (onLikeToggle) {
             onLikeToggle(post, showAuthor);
         }
@@ -182,10 +180,10 @@ export function UserPost({
         <>
             <Accordion type="single" collapsible value={accordionValue} onValueChange={handleAccordionToggle}>
                 <AccordionItem value={post.id} className="border-b-0">
-                    <div 
+                     <div 
                         data-state={accordionValue === post.id ? 'open' : 'closed'}
                         className={cn(
-                            "relative rounded-lg border p-4 transition-all data-[state=open]:bg-primary/20",
+                            "relative rounded-lg border p-4 transition-all",
                             getMoodColors(post.mood)
                         )}
                     >
@@ -221,16 +219,16 @@ export function UserPost({
                                 {!showAuthor && (
                                     <>
                                       {isCombineActionAvailable && (
-                                         <Button variant="ghost" size="icon" onClick={() => setIsCombineModalOpen(true)} title="この曲に別の曲を結合する">
+                                         <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsCombineModalOpen(true); }} title="この曲に別の曲を結合する">
                                             <Combine className="h-4 w-4" />
                                         </Button>
                                       )}
-                                      <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)} title="楽曲情報を編集する">
+                                      <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsEditing(true); }} title="楽曲情報を編集する">
                                           <Edit className="h-4 w-4" />
                                       </Button>
                                        <AlertDialog>
                                         <AlertDialogTrigger asChild>
-                                            <Button variant="ghost" size="icon" title="楽曲を削除する">
+                                            <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()} title="楽曲を削除する">
                                                 <Trash2 className="h-4 w-4 text-destructive" />
                                             </Button>
                                         </AlertDialogTrigger>
@@ -255,7 +253,9 @@ export function UserPost({
                                     <Download className="h-4 w-4" />
                                 </Button>
                                  <AccordionTrigger>
-                                     <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                    <div className="p-2">
+                                        <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                    </div>
                                  </AccordionTrigger>
                             </div>
                         </div>
