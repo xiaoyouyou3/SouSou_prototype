@@ -89,7 +89,8 @@ export function UserPost({
     const GeneratorIcon = generatorTypeInfo?.Icon || Bot;
 
 
-    const handleDownloadMidi = () => {
+    const handleDownloadMidi = (e: React.MouseEvent) => {
+        e.stopPropagation();
         if (!parts) return;
 
         try {
@@ -129,7 +130,7 @@ export function UserPost({
                             duration: note.duration,
                         });
                     } catch (e) {
-                        console.warn(`Skipping invalid note for MIDI conversion: ${note.note}`, e);
+                        console.warn(`Skipping invalid note for MIDI conversion: ${'\'\''}${note.note}${'\'\''}`, e);
                     }
                 });
             });
@@ -177,6 +178,8 @@ export function UserPost({
             onLikeToggle(post, showAuthor);
         }
     };
+    
+    const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
     return (
         <>
@@ -210,7 +213,7 @@ export function UserPost({
                                 )}
                             </div>
                         </AccordionTrigger>
-                         <div className="absolute top-4 right-2 flex items-center gap-1">
+                         <div className="absolute top-4 right-2 flex items-center gap-1" onClick={stopPropagation}>
                             {user && onLikeToggle && (
                                 <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
                                     <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
