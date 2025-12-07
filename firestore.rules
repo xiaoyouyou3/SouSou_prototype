@@ -55,21 +55,47 @@ service cloud.firestore {
     function hasValidUserUpdateData() {
       return request.resource.data.id == resource.data.id;
     }
+    
+    // --- Like Validation ---
+    function isValidLikeUpdate(doc) {
+      let userUID = request.auth.uid;
+      let likedBy = doc.data.likedBy;
+      let requestLikedBy = request.resource.data.likedBy;
+      
+      // Check if user is liking (adding their UID)
+      let isLiking = !likedBy.hasAny([userUID]) && requestLikedBy.hasAll([userUID]) && requestLikedBy.size() == likedBy.size() + 1;
+      
+      // Check if user is unliking (removing their UID)
+      let isUnliking = likedBy.hasAny([userUID]) && !requestLikedBy.hasAny([userUID]) && requestLikedBy.size() == likedBy.size() - 1;
+      
+      // Other fields must remain unchanged by this operation
+      let otherFieldsUnchanged = doc.data.diff(request.resource.data).affectedKeys().removeAll(['likedBy', 'likeCount']).size() == 0;
+      
+      // Ensure likeCount matches the size of the likedBy array
+      let likeCountCorrect = request.resource.data.likeCount == requestLikedBy.size();
+
+      return (isLiking || isUnliking) && otherFieldsUnchanged && likeCountCorrect;
+    }
 
     // --- Private Post Validation ---
     function hasValidPostCreateData(userId) {
       // On create, ensure userId matches owner, isPublic is boolean, and tags is a list
       return request.resource.data.userId == userId &&
              request.resource.data.isPublic is bool &&
-             request.resource.data.tags is list;
+             request.resource.data.tags is list &&
+             request.resource.data.likeCount == 0 &&
+             request.resource.data.likedBy.size() == 0;
     }
 
     function hasValidPostUpdateData() {
       // On update, prevent changing userId and authorEmail, and validate new fields
-      return request.resource.data.userId == resource.data.userId &&
-             (!('authorEmail' in request.resource.data) || request.resource.data.authorEmail == resource.data.authorEmail) &&
-             request.resource.data.isPublic is bool &&
-             request.resource.data.tags is list;
+      // Allow general field updates by owner OR specific like updates by any signed-in user
+      let isStandardUpdate = request.resource.data.userId == resource.data.userId &&
+                             (!('authorEmail' in request.resource.data) || request.resource.data.authorEmail == resource.data.authorEmail) &&
+                             request.resource.data.isPublic is bool &&
+                             request.resource.data.tags is list;
+      
+      return (isOwner(resource.data.userId) && isStandardUpdate) || (isSignedIn() && isValidLikeUpdate(resource));
     }
     
     // --- Public Post Validation ---
@@ -77,13 +103,17 @@ service cloud.firestore {
       // Ensure the userId in the new document matches the authenticated user's ID.
       // Ensure the authorEmail is present and matches the authenticated user's email.
       return request.resource.data.userId == request.auth.uid &&
-             request.resource.data.authorEmail == request.auth.token.email;
+             request.resource.data.authorEmail == request.auth.token.email &&
+             request.resource.data.likeCount == 0 &&
+             request.resource.data.likedBy.size() == 0;
     }
     
     function hasValidPublicPostUpdateData() {
       // Prevent the userId and authorEmail from being changed on update.
-      return request.resource.data.userId == resource.data.userId &&
-             request.resource.data.authorEmail == resource.data.authorEmail;
+      let isStandardUpdate = request.resource.data.userId == resource.data.userId &&
+                             request.resource.data.authorEmail == resource.data.authorEmail;
+
+      return (isExistingOwner(resource.data.userId) && isStandardUpdate) || (isSignedIn() && isValidLikeUpdate(resource));
     }
 
     // ------------------------------------------------------------------------
@@ -104,7 +134,7 @@ service cloud.firestore {
       match /posts/{postId} {
         allow get, list: if isOwner(userId);
         allow create: if isOwner(userId) && hasValidPostCreateData(userId);
-        allow update: if isOwner(userId) && hasValidPostUpdateData();
+        allow update: if hasValidPostUpdateData();
         allow delete: if isOwner(userId);
       }
     }
@@ -118,7 +148,7 @@ service cloud.firestore {
     match /public_posts/{postId} {
       allow get, list: if true;
       allow create: if isSignedIn() && hasValidPublicPostCreateData();
-      allow update: if isExistingOwner(resource.data.userId) && hasValidPublicPostUpdateData();
+      allow update: if hasValidPublicPostUpdateData();
       allow delete: if isExistingOwner(resource.data.userId);
     }
   }

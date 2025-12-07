@@ -4,7 +4,7 @@ import { useEffect, useMemo, useCallback } from 'react';
 import * as Tone from 'tone';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, orderBy, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, doc, writeBatch, serverTimestamp, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Edit, Music, User as UserIcon } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
@@ -119,6 +119,8 @@ export default function MyPage() {
             createdAt: serverTimestamp(),
             isPublic: false,
             tags: [...(sourcePost.tags || []), ...(targetPost.tags || [])].filter((v, i, a) => a.indexOf(v) === i),
+            likeCount: 0,
+            likedBy: [],
         };
         
         const newDocRef = doc(postsCollectionRef!);
@@ -178,6 +180,53 @@ export default function MyPage() {
     }
   }, [user, firestore, toast]);
 
+    const handleLikeToggle = useCallback(async (post: any, isPublic: boolean) => {
+        if (!user) {
+            toast({ variant: 'destructive', title: 'ログインが必要です' });
+            return;
+        }
+
+        const postRef = doc(firestore, `users/${user.uid}/posts`, post.id);
+        const publicPostRef = doc(firestore, 'public_posts', post.id);
+
+        try {
+            await runTransaction(firestore, async (transaction) => {
+                const postDoc = await transaction.get(postRef);
+                if (!postDoc.exists()) {
+                    throw "Document does not exist!";
+                }
+
+                const data = postDoc.data();
+                const likedBy = data.likedBy || [];
+                const hasLiked = likedBy.includes(user.uid);
+                
+                const newLikedBy = hasLiked ? arrayRemove(user.uid) : arrayUnion(user.uid);
+                const newLikeCount = likedBy.length + (hasLiked ? -1 : 1);
+
+                transaction.update(postRef, {
+                    likedBy: newLikedBy,
+                    likeCount: newLikeCount
+                });
+
+                // If the post is public, update the public document as well
+                if (data.isPublic) {
+                    transaction.update(publicPostRef, {
+                        likedBy: newLikedBy,
+                        likeCount: newLikeCount
+                    });
+                }
+            });
+        } catch (e: any) {
+            console.error("Like transaction failed: ", e);
+            const permissionError = new FirestorePermissionError({
+                path: postRef.path,
+                operation: 'update',
+                requestResourceData: { like: !post.likedBy?.includes(user.uid) }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
+
+    }, [user, firestore, toast]);
 
   if (isUserLoading || !user) {
     return (
@@ -250,6 +299,7 @@ export default function MyPage() {
                                 onUpdate={handlePostUpdate}
                                 onCombine={handleCombinePosts}
                                 onDelete={handleDeletePost}
+                                onLikeToggle={handleLikeToggle}
                                 isCombineActionAvailable={(posts?.length || 0) > 1}
                                 otherPosts={posts.filter(p => p.id !== post.id)}
                             />

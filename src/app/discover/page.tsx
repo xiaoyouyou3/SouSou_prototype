@@ -1,20 +1,23 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Compass, Music, Search, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Compass, Music, Search } from 'lucide-react';
 import { UserPost } from '@/components/sousou/user-post';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 
 const POST_LIMIT = 50;
 
 export default function DiscoverPage() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
 
   const postsCollectionRef = useMemoFirebase(() => {
@@ -69,6 +72,53 @@ export default function DiscoverPage() {
     });
   }, [posts, searchTerm]);
 
+  const handleLikeToggle = useCallback(async (post: any) => {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'ログインが必要です', description: 'いいねをするにはログインしてください。' });
+        router.push('/login');
+        return;
+    }
+
+    const publicPostRef = doc(firestore, 'public_posts', post.id);
+    const userPostRef = doc(firestore, `users/${post.userId}/posts`, post.id);
+
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const publicDoc = await transaction.get(publicPostRef);
+            if (!publicDoc.exists()) {
+                throw "Public document does not exist!";
+            }
+
+            const data = publicDoc.data();
+            const likedBy = data.likedBy || [];
+            const hasLiked = likedBy.includes(user.uid);
+            
+            const newLikedBy = hasLiked ? arrayRemove(user.uid) : arrayUnion(user.uid);
+            const newLikeCount = likedBy.length + (hasLiked ? -1 : 1);
+
+            // Update public post
+            transaction.update(publicPostRef, {
+                likedBy: newLikedBy,
+                likeCount: newLikeCount
+            });
+
+            // Update user's private post as well
+            transaction.update(userPostRef, {
+                likedBy: newLikedBy,
+                likeCount: newLikeCount
+            });
+        });
+    } catch (e: any) {
+        console.error("Like transaction failed: ", e);
+        const permissionError = new FirestorePermissionError({
+            path: publicPostRef.path,
+            operation: 'update',
+            requestResourceData: { like: !post.likedBy?.includes(user.uid) }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    }
+  }, [user, firestore, toast, router]);
+
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center p-4 sm:p-8">
@@ -117,7 +167,12 @@ export default function DiscoverPage() {
                 {!isLoadingPosts && filteredPosts.length > 0 && (
                     <div className="space-y-4">
                         {filteredPosts.map((post: any) => (
-                            <UserPost key={post.id} post={post} showAuthor={true} />
+                            <UserPost 
+                                key={post.id} 
+                                post={post} 
+                                showAuthor={true}
+                                onLikeToggle={() => handleLikeToggle(post)}
+                            />
                         ))}
                     </div>
                 )}

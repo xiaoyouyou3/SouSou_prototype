@@ -8,10 +8,12 @@ import { CombinePostsModal } from './combine-posts-modal';
 import { EditPostModal } from './edit-post-modal';
 import MusicPlayer from '@/components/sousou/music-player';
 import { Midi } from '@tonejs/midi';
-import { Calendar, Combine, Download, Edit, Tag, Trash2, User, Bot, WandSparkles } from 'lucide-react';
+import { Calendar, Combine, Download, Edit, Tag, Trash2, User, Bot, WandSparkles, Heart } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { generatorTypes } from '@/lib/sousou-data';
+import { useUser } from '@/firebase';
+
 
 const getMoodColors = (mood?: string) => {
     switch (mood) {
@@ -42,6 +44,7 @@ export function UserPost({
     onUpdate,
     onCombine,
     onDelete,
+    onLikeToggle,
     isCombineActionAvailable,
     otherPosts = []
 }: { 
@@ -50,9 +53,11 @@ export function UserPost({
     onUpdate?: (updatedPost: any) => void,
     onCombine?: (sourcePostId: string, targetPostId: string) => Promise<void>,
     onDelete?: (postToDelete: any) => Promise<void>,
+    onLikeToggle?: (postToLike: any, isPublic: boolean) => Promise<void>,
     isCombineActionAvailable?: boolean,
     otherPosts?: any[]
 }) {
+    const { user } = useUser();
     const [post, setPost] = useState(initialPost);
     const [parts, setParts] = useState<any[] | null>(null);
     const [isEditing, setIsEditing] = useState(false);
@@ -61,6 +66,7 @@ export function UserPost({
     const [isDeleting, setIsDeleting] = useState(false);
     const [accordionValue, setAccordionValue] = useState<string | undefined>(undefined);
 
+    const hasLiked = user && post.likedBy?.includes(user.uid);
 
     const handleAccordionToggle = (value: string) => {
         const isOpen = !!value;
@@ -165,6 +171,13 @@ export function UserPost({
         await onDelete(post);
     };
 
+    const handleLikeClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (onLikeToggle) {
+            onLikeToggle(post, showAuthor);
+        }
+    };
+
     return (
         <>
             <Accordion type="single" collapsible value={accordionValue} onValueChange={handleAccordionToggle}>
@@ -176,7 +189,7 @@ export function UserPost({
                             getMoodColors(post.mood)
                         )}
                     >
-                        <AccordionTrigger className="py-0 pr-36">
+                        <AccordionTrigger className="py-0 pr-40">
                             <div className="flex w-full flex-col items-start justify-between gap-2 text-left sm:flex-row sm:items-center">
                                 <div className="flex flex-col">
                                     <h3 className="font-semibold text-lg">{post.title}</h3>
@@ -198,6 +211,13 @@ export function UserPost({
                             </div>
                         </AccordionTrigger>
                          <div className="absolute top-4 right-2 flex items-center gap-1">
+                            {user && onLikeToggle && (
+                                <Button variant="ghost" size="icon" onClick={handleLikeClick} title="いいね">
+                                    <Heart className={cn("h-4 w-4", hasLiked && "fill-red-500 text-red-500")} />
+                                </Button>
+                            )}
+                             <span className="text-sm text-muted-foreground min-w-[24px] text-center">{post.likeCount || 0}</span>
+
                             {!showAuthor && (
                                 <>
                                   {isCombineActionAvailable && (

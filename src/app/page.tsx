@@ -101,6 +101,8 @@ export default function Home() {
       createdAt: serverTimestamp(),
       isPublic: publishPost,
       tags: [],
+      likeCount: 0,
+      likedBy: [],
     };
 
     const batch = writeBatch(firestore);

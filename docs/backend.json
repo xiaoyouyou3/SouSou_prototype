@@ -62,6 +62,17 @@
           "items": {
             "type": "string"
           }
+        },
+        "likeCount": {
+          "type": "number",
+          "description": "The number of likes the post has received."
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "An array of user IDs who have liked the post.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -73,7 +84,7 @@
         "createdAt"
       ]
     },
-     "PublicPost": {
+    "PublicPost": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PublicPost",
       "type": "object",
@@ -111,6 +122,17 @@
         "tags": {
           "type": "array",
           "description": "User-defined tags for the post.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "likeCount": {
+          "type": "number",
+          "description": "The number of likes the post has received."
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "An array of user IDs who have liked the post.",
           "items": {
             "type": "string"
           }
@@ -180,7 +202,7 @@
           },
           "description": "Stores copies of user-generated scores that have been made public. This collection is readable by anyone, but writable only by authenticated users who own the post.",
           "params": [
-             {
+            {
               "name": "postId",
               "description": "The unique identifier of the public musical score."
             }
