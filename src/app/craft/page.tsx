@@ -164,14 +164,14 @@ export default function CraftPage() {
                 <Wand2 className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-xs uppercase tracking-[0.4em] text-white/50">Create</p>
+                <h1 className="text-xs uppercase tracking-[0.4em] text-white/50">Create</h1>
                 <h1 className="font-headline text-3xl font-semibold text-white sm:text-4xl">
-                  感情から生まれるサウンドスケープを作ろう
+                  感情から生まれる唯一無二の音楽
                 </h1>
               </div>
             </div>
             <p className="max-w-2xl text-sm text-white/70">
-              気分・ジャンル・ストーリーを入力すると、AI が Tone.js 互換の譜面を生成します。パラメータを何度でも調整しながら、納得のいくショートトラックをデザインしてみましょう。
+              今の気持ちや作りたい曲のイメージを教えてください。AIがあなただけの曲を生成します。
             </p>
             <div className="flex flex-wrap gap-2">
               <Badge className="border border-white/10 bg-white/10 text-[11px] uppercase tracking-widest text-white/70">
@@ -191,7 +191,7 @@ export default function CraftPage() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr),minmax(0,0.9fr)]">
             <div className="space-y-4 rounded-3xl border border-white/10 bg-white/5 p-4 shadow-glow sm:p-6">
               <div className="flex items-center justify-between text-white/80">
-                <h2 className="font-headline text-xl sm:text-2xl">楽曲パラメータ</h2>
+                <h2 className="font-headline text-xl sm:text-2xl"></h2>
                 <span className="flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-white/60">
                   <SlidersHorizontal className="h-4 w-4" />
                   Customize

@@ -13,7 +13,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "ホーム", icon: Home },
-  { href: "/craft", label: "作曲", icon: Wand2 },
+  { href: "/craft", label: "Craft", icon: Wand2 },
   { href: "/profile", label: "マイページ", icon: UserRound },
 ];
 

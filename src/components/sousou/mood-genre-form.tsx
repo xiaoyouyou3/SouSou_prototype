@@ -69,8 +69,8 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
     resolver: zodResolver(FormSchema),
     defaultValues: {
       mood: 'happy',
-      genre: 'pop',
-      duration: '15-30',
+      genre: 'omakase',
+      duration: '25-35',
       instrumentCount: '1',
       feeling: '',
       generatorType: 'emopia-lakh',
@@ -180,11 +180,11 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>再生時間</FormLabel>
+                    <FormLabel>曲の長さ</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="再生時間を選択" />
+                          <SelectValue placeholder="曲の長さを選択" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
