@@ -2,63 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
+    --radius: 1.125rem;
+    --background: 230 65% 6%;
+    --foreground: 219 93% 96%;
+    --card: 230 60% 12% / 0.72;
+    --card-foreground: 219 93% 96%;
+    --popover: 230 65% 10% / 0.88;
+    --popover-foreground: 219 93% 96%;
+    --primary: 235 100% 55%;
+    --primary-foreground: 220 100% 98%;
+    --secondary: 303 100% 61%;
+    --secondary-foreground: 220 100% 98%;
+    --accent: 162 100% 55%;
+    --accent-foreground: 228 84% 12%;
+    --muted: 230 40% 20%;
+    --muted-foreground: 218 19% 72%;
+    --destructive: 350 84% 58%;
+    --destructive-foreground: 220 100% 98%;
+    --border: 227 36% 26%;
+    --input: 227 36% 26%;
+    --ring: 235 100% 55%;
+    --surface: 230 60% 14% / 0.6;
+    --glow: 232 100% 65%;
+    --background-gradient: linear-gradient(180deg, rgba(7, 14, 40, 1) 0%, rgba(17, 27, 59, 1) 100%);
   }
- 
-  .dark {
-    /* Design Guideline: Dark Theme (Night Mode) */
-    --background: 210 40% 9%; /* #0F172A (Deep Dark Blue) */
-    --foreground: 210 40% 98%; /* #F1F5F9 (Slate 100) */
-    --card: 210 30% 15%; /* #1E293B (Slate Blue) */
-    --card-foreground: 210 40% 98%;
-    --popover: 210 40% 9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%; /* #60A5FA (Blue 400), but using a slightly more saturated version for better contrast */
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 30% 20%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 210 30% 20%;
-    --muted-foreground: 215 20% 65%; /* #94A3B8 (Slate 400) */
-    --accent: 210 30% 25%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 215 28% 21%; /* #334155 (Slate 700) */
-    --input: 215 28% 21%;
-    --ring: 217 91% 60%;
+
+  body {
+    font-family: 'Noto Sans JP', 'Inter', system-ui, sans-serif;
+    background-image: var(--background-gradient);
+    background-attachment: fixed;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border antialiased;
   }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground min-h-screen;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-headline tracking-tight;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.3);
+    color: hsl(var(--foreground));
   }
 }

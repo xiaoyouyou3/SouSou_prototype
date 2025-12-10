@@ -141,16 +141,16 @@ export default function GeneratePage() {
   };
 
   return (
-    <div className="relative flex h-screen w-full flex-col">
+    <div className="relative flex h-screen w-full flex-col bg-background">
       <MuteButton />
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8 sm:pb-24">
-            <div className="text-center">
-              <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-                音楽生成
+        <div className="w-full space-y-4 sm:space-y-8 p-3 sm:p-4 pb-24 sm:pb-32">
+            <div className="text-center pt-2 sm:pt-4">
+              <h1 className="font-headline text-2xl sm:text-4xl font-bold tracking-tight text-foreground">
+                楽曲生成
               </h1>
-              <p className="mt-4 text-lg text-muted-foreground">
-                気分や好きなジャンルから、あなただけのメロディーを奏でよう。
+              <p className="mt-2 sm:mt-4 text-sm sm:text-base text-muted-foreground">
+                あなただけのメロディーを奏でよう。
               </p>
             </div>
             
@@ -161,16 +161,16 @@ export default function GeneratePage() {
           />
 
           {isPending && (
-              <div className="flex flex-col items-center justify-center rounded-lg border bg-card p-8 text-center shadow-sm">
-                  <div className="flex items-center space-x-2 text-muted-foreground">
+              <div className="flex flex-col items-center justify-center rounded-lg border bg-card p-6 sm:p-8 text-center shadow-sm">
+                  <div className="flex items-center space-x-2 text-muted-foreground text-sm sm:text-base">
                       <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-primary"></div>
-                      <span>傑作を生成中です...</span>
+                      <span>楽曲を生成中です...</span>
                   </div>
               </div>
           )}
 
           {error && !isPending && (
-            <div className="rounded-lg border border-destructive/50 bg-card p-8 text-center text-destructive shadow-sm">
+            <div className="rounded-lg border border-destructive/50 bg-card p-4 sm:p-8 text-center text-destructive shadow-sm text-sm sm:text-base">
               <p>{error}</p>
             </div>
           )}
@@ -179,12 +179,12 @@ export default function GeneratePage() {
             <>
               <MusicPlayer title={musicOutput.title} parts={musicOutput.parts} mood={formValues.mood} />
               {user && (
-                <div className="flex flex-col items-center justify-center gap-4">
+                <div className="flex flex-col items-center justify-center gap-3 sm:gap-4">
                   <div className="flex items-center space-x-2">
                     <Checkbox id="publish" checked={publishPost} onCheckedChange={(checked) => setPublishPost(!!checked)} />
-                    <Label htmlFor="publish" className="cursor-pointer">この楽曲を「発見」ページに公開する</Label>
+                    <Label htmlFor="publish" className="cursor-pointer text-xs sm:text-sm">この楽曲を「発見」ページに公開する</Label>
                   </div>
-                  <Button onClick={handleSaveScore}>
+                  <Button onClick={handleSaveScore} className="w-full sm:w-auto">
                     <Download className="mr-2 h-4 w-4" />
                     この楽曲を保存する
                   </Button>

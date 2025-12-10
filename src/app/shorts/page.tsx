@@ -151,9 +151,11 @@ export default function ShortsPage() {
   
   if (posts.length === 0) {
     return (
-        <div className="h-full w-full flex flex-col items-center justify-center text-foreground text-center p-4">
-          <p className="mb-4">再生できる短い曲がまだありません。</p>
-          <Button variant="outline" onClick={() => router.push('/generate')}>
+        <div className="h-full w-full flex flex-col items-center justify-center text-foreground text-center p-4 sm:p-6">
+          <div className="mb-4 text-4xl sm:text-5xl">🎵</div>
+          <p className="mb-4 text-base sm:text-lg font-medium">再生できる短い曲がまだありません。</p>
+          <p className="mb-6 text-sm sm:text-base text-muted-foreground">最初の曲を作成して、シェアしましょう！</p>
+          <Button onClick={() => router.push('/generate')} className="w-full sm:w-auto">
             最初の曲を作成する
           </Button>
         </div>

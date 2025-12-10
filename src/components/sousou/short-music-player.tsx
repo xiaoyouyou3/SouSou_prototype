@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, SkipBack } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, SkipBack, RefreshCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
@@ -18,6 +18,8 @@ interface ShortMusicPlayerProps {
   onNext: () => void;
   isMuted: boolean;
   onMuteToggle: () => void;
+  isLooping: boolean;
+  onLoopToggle: () => void;
   isFirst: boolean;
   isLast: boolean;
 }
@@ -42,7 +44,7 @@ const formatTime = (seconds: number) => {
   return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
 };
 
-export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onMuteToggle, isFirst, isLast }: ShortMusicPlayerProps) {
+export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onMuteToggle, isLooping, onLoopToggle, isFirst, isLast }: ShortMusicPlayerProps) {
   const { user } = useUser();
   const firestore = useFirestore();
 
@@ -88,6 +90,8 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
         Tone.Transport.stop();
         Tone.Transport.cancel();
     }
+    Tone.Transport.loop = false;
+    Tone.Transport.loopEnd = 0;
     toneParts.current.forEach(p => p.dispose());
     synths.current.forEach(s => s.dispose());
     compressor.current?.dispose();
@@ -121,6 +125,8 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
         }
         setIsPlayerActive(false);
     } else {
+        Tone.Transport.loop = isLooping && totalDuration > 0;
+        Tone.Transport.loopEnd = isLooping ? totalDuration : 0;
         Tone.Transport.start();
         progressAnimationRef.current = requestAnimationFrame(updateProgress);
         setIsPlayerActive(true);
@@ -179,16 +185,21 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
             Tone.Transport.bpm.value = 120;
           }
           
-          Tone.Transport.scheduleOnce((time) => {
-              Tone.Draw.schedule(() => {
-                if (Tone.Transport.state === 'started' && !isLast) {
-                    onNext();
-                } else {
-                    handlePlayPause(); // Stop at the end of the last song
-                }
-              }, time);
-          }, totalDuration);
-          
+          Tone.Transport.loop = isLooping && totalDuration > 0;
+          Tone.Transport.loopEnd = isLooping ? totalDuration : 0;
+
+          if (!isLooping) {
+            Tone.Transport.scheduleOnce((time) => {
+                Tone.Draw.schedule(() => {
+                  if (Tone.Transport.state === 'started' && !isLast) {
+                      onNext();
+                  } else {
+                      handlePlayPause(); // Stop at the end of the last song
+                  }
+                }, time);
+            }, totalDuration);
+          }
+
           Tone.Transport.start();
           setIsPlayerActive(true);
           progressAnimationRef.current = requestAnimationFrame(updateProgress);
@@ -198,9 +209,10 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
       cleanup();
     }
 
-    return cleanup;
-  }, [isPlaying, post.score, post.tempo, cleanup, onNext, parts, totalDuration, updateProgress, isLast]);
-
+    return () => {
+      cleanup();
+    };
+  }, [isPlaying, parts, cleanup, onNext, isLast, updateProgress, post.tempo, totalDuration, isLooping]);
 
   useEffect(() => {
     Tone.getDestination().mute = isMuted;
@@ -216,7 +228,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
 
     // Optimistic update
     setIsLiked(newLikedState);
-    setLikeCount(prev => prev + (newLikedState ? 1 : -1));
+    setLikeCount((prevCount: number) => prevCount + (newLikedState ? 1 : -1));
 
     try {
         await runTransaction(firestore, async (transaction) => {
@@ -234,7 +246,7 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
         });
     } catch (e) {
         setIsLiked(!newLikedState);
-        setLikeCount(prev => prev - (newLikedState ? 1 : -1));
+        setLikeCount((prevCount: number) => prevCount - (newLikedState ? 1 : -1));
         console.error("Like transaction failed: ", e);
     } finally {
         setIsLikeProcessing(false);
@@ -248,147 +260,115 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
   };
   
   return (
-    <div className={cn("h-full w-full flex flex-col text-foreground bg-gradient-to-b", getMoodColors(post.mood))}>
-       {/* Top content area */}
-       <main className="flex-grow p-4 md:p-8 space-y-4 z-10 flex flex-col justify-end">
-           {/* Mute button now part of the main flow */}
-           <div className="absolute top-4 right-4 flex items-center justify-end">
-               <Button variant="ghost" size="icon" onClick={onMuteToggle} className="text-white/90 hover:bg-white/10 hover:text-white">
-                   {isMuted ? <VolumeX /> : <Volume2 />}
-               </Button>
-           </div>
-           
-           {/* Song Info */}
-           <div className="space-y-4 bg-black/30 backdrop-blur-sm p-4 rounded-lg border border-white/10">
-               <div className="flex items-center gap-3">
-                   <Avatar className="h-12 w-12 border-2 border-white">
+    <div className={cn("relative flex h-full w-full flex-col overflow-hidden text-white", getMoodColors(post.mood))}>
+       {/* Top Controls - Fixed */}
+       <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-end p-3 sm:p-4">
+           <Button variant="ghost" size="icon" onClick={onMuteToggle} className="rounded-full bg-black/20 text-white/90 hover:bg-white/10 hover:text-white">
+               {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
+           </Button>
+       </div>
+
+       {/* Main Content Area */}
+       <main className="relative z-10 flex flex-1 flex-col justify-end p-4 pb-28 sm:p-6 sm:pb-36">
+           {/* Song Info - Bottom Overlay */}
+           <div className="space-y-4">
+               {/* Author & Title */}
+               <div className="flex items-end gap-3">
+                   <Avatar className="h-16 w-16 sm:h-20 sm:w-20 border-2 border-white/70">
                        <AvatarImage src={post.authorPhotoURL} />
                        <AvatarFallback><UserIcon /></AvatarFallback>
                    </Avatar>
-                   <div>
-                       <p className="font-semibold text-lg text-white/90">{getAuthorDisplayName()}</p>
-                       <h2 className="font-bold text-2xl text-white">{post.title}</h2>
+                   <div className="flex-1 min-w-0">
+                       <p className="text-xs uppercase tracking-[0.3em] text-white/60">@{getAuthorDisplayName()}</p>
+                       <h2 className="font-headline text-2xl sm:text-4xl font-semibold text-white drop-shadow-md truncate">{post.title}</h2>
                    </div>
                </div>
 
+               {/* Metadata - Mood, Genre, Tags */}
                <div className="flex flex-wrap items-center gap-2">
-                   <Badge variant="secondary">{post.mood}</Badge>
-                   <Badge variant="secondary">{post.genre}</Badge>
-                   {post.tags?.map((tag: string) => <Badge key={tag} variant="outline" className="text-white border-white/50"><Tag className="w-3 h-3 mr-1" />{tag}</Badge>)}
+                   <Badge variant="secondary" className="border border-white/10 bg-white/10 text-[11px] uppercase tracking-widest text-white/80">
+                       {post.mood}
+                   </Badge>
+                   <Badge variant="secondary" className="border border-white/10 bg-white/10 text-[11px] uppercase tracking-widest text-white/80">
+                       {post.genre}
+                   </Badge>
+                   {post.tags?.slice(0, 2).map((tag: string) => (
+                       <Badge key={tag} variant="outline" className="border-white/40 text-[11px] uppercase tracking-widest text-white/80">
+                           <Tag className="w-3 h-3 mr-1" />{tag}
+                       </Badge>
+                   ))}
                </div>
 
-               <div className="flex items-center gap-4">
-                   <Music className="h-5 w-5 text-white/80" />
-                   <p className="text-sm text-white/90">{parts.map((p: any) => p.instrument).join(', ')}</p>
+               {/* Instruments */}
+               <div className="flex items-center gap-2 text-xs sm:text-sm text-white/80">
+                   <Music className="h-4 w-4 flex-shrink-0" />
+                   <p className="truncate">{parts.map((p: any) => p.instrument).join(', ')}</p>
                </div>
+
+               {/* Progress Bar */}
                <div className='space-y-1'>
-                 <Progress value={progress} className="h-1 bg-white/20 [&>*]:bg-white" />
-                 <div className="flex justify-end font-mono text-xs text-white/80">
-                   <span>{formatTime(currentTime)}</span> / <span>{formatTime(totalDuration)}</span>
-                 </div>
+                   <Progress value={progress} className="h-1 bg-white/20 [&>*]:bg-white" />
+                   <div className="flex justify-between font-mono text-[11px] text-white/70">
+                       <span>{formatTime(currentTime)}</span>
+                       <span>{formatTime(totalDuration)}</span>
+                   </div>
                </div>
-           </div>
 
-           {/* Controls */}
-           <div className="flex items-center justify-center gap-4">
-                <Button variant="ghost" size="icon" onClick={onPrev} disabled={isFirst} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full disabled:opacity-50 disabled:hover:bg-black/30">
-                   <SkipBack className="w-8 h-8" />
-               </Button>
-                <Button onClick={handlePlayPause} size="lg" className="w-32 bg-white/90 text-black hover:bg-white">
-                   {isPlayerActive ? <Pause /> : <Play />}
-                   <span className="ml-2">{isPlayerActive ? '一時停止' : '再生'}</span>
-               </Button>
-               <Button variant="ghost" size="icon" onClick={onNext} disabled={isLast} className="text-white/90 hover:bg-white/10 hover:text-white bg-black/30 w-16 h-16 rounded-full disabled:opacity-50 disabled:hover:bg-black/30">
-                   <SkipForward className="w-8 h-8" />
-               </Button>
-               <Button onClick={handleLikeToggle} disabled={!user || isLikeProcessing} size="lg" variant="outline" className="bg-transparent text-white border-white/50 hover:bg-white/10 hover:text-white">
-                   <Heart className={cn("transition-colors", isLiked ? "fill-red-500 text-red-500" : "")} />
-                   <span className="ml-2">{likeCount}</span>
-               </Button>
+               {/* Controls - Horizontal Layout */}
+               <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+                   <div className="flex items-center gap-2">
+                       <Button 
+                           variant="ghost" 
+                           size="icon" 
+                           onClick={onPrev} 
+                           disabled={isFirst} 
+                           className="h-12 w-12 rounded-full bg-black/30 text-white/90 backdrop-blur disabled:opacity-40"
+                       >
+                           <SkipBack className="h-6 w-6" />
+                       </Button>
+                       <Button 
+                           onClick={handlePlayPause} 
+                           className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black shadow-glow hover:bg-white/90"
+                       >
+                           {isPlayerActive ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                           <span>{isPlayerActive ? '一時停止' : '再生'}</span>
+                       </Button>
+                       <Button 
+                           variant="ghost" 
+                           size="icon" 
+                           onClick={onNext} 
+                           disabled={isLast} 
+                           className="h-12 w-12 rounded-full bg-black/30 text-white/90 backdrop-blur disabled:opacity-40"
+                       >
+                           <SkipForward className="h-6 w-6" />
+                       </Button>
+                   </div>
+                   <div className="flex items-center gap-2">
+                       <Button 
+                           variant="ghost" 
+                           size="icon"
+                           onClick={onLoopToggle}
+                           className={cn("h-12 w-12 rounded-full bg-black/30 text-white/90 backdrop-blur transition", isLooping && "bg-primary text-primary-foreground")}
+                       >
+                           <RefreshCcw className="h-5 w-5" />
+                       </Button>
+                       <Button 
+                           onClick={handleLikeToggle} 
+                           disabled={!user || isLikeProcessing} 
+                           className="h-12 w-12 rounded-full bg-black/30 text-white/90 backdrop-blur disabled:opacity-40"
+                           variant="ghost"
+                           size="icon"
+                       >
+                           <div className="flex flex-col items-center justify-center gap-0.5">
+                               <Heart className={cn("h-5 w-5 transition-colors", isLiked ? "fill-red-500 text-red-500" : "")} />
+                               <span className="text-[10px] font-semibold">{likeCount}</span>
+                           </div>
+                       </Button>
+                   </div>
+               </div>
            </div>
        </main>
        
-       {/* Bottom Navigation */}
-       <AppHeader />
-   </div>
-  );
-}
-
-// NOTE: AppHeader is defined here to avoid circular dependency issues and keep player self-contained.
-// In a real app, this might be handled differently (e.g., global layout).
-import { LogIn, LogOut, Compass, Home, SquarePen, UserCircle } from 'lucide-react';
-import { useAuth } from '@/firebase';
-import { usePathname, useRouter } from 'next/navigation';
-
-function AppHeader() {
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  const handleLogout = async () => {
-    await auth.signOut();
-    router.push('/login');
-  };
-  
-  const navLinks = [
-    { href: '/', label: 'フィード', icon: Home },
-    { href: '/discover', label: '発見', icon: Compass },
-    { href: '/generate', label: '音楽生成', icon: SquarePen },
-    { href: '/mypage', label: 'マイページ', icon: UserCircle },
-  ];
-
- return (
-    <footer className="flex-none z-10 flex w-full items-center justify-center border-t border-white/10 bg-black/30 p-2 backdrop-blur-sm">
-      <nav className="flex w-full items-center justify-around">
-        {navLinks.map(link => {
-          const Icon = link.icon;
-          // The root path '/' now corresponds to the feed, which is this player.
-          // We don't want to show a link to the page we are already on.
-          if (pathname === link.href) return null;
-          return (
-            <Button
-              key={link.href}
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push(link.href)}
-              className={cn(
-                "flex h-auto flex-col items-center justify-center gap-1 p-2 text-white/70 hover:text-white"
-              )}
-            >
-              <Icon className="h-6 w-6" />
-              <span className="text-xs">{link.label}</span>
-            </Button>
-          );
-        })}
-         {isUserLoading ? (
-          <div className="h-9 w-9 animate-pulse rounded-md bg-white/20"></div>
-        ) : user ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
-            className={cn(
-              "flex h-auto flex-col items-center justify-center gap-1 p-2 text-white/70 hover:text-white"
-            )}
-          >
-            <LogOut className="h-6 w-6" />
-            <span className="text-xs">ログアウト</span>
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push('/login')}
-            className={cn(
-              "flex h-auto flex-col items-center justify-center gap-1 p-2 text-white/70 hover:text-white"
-            )}
-          >
-            <LogIn className="h-6 w-6" />
-            <span className="text-xs">ログイン</span>
-          </Button>
-        )}
-      </nav>
-    </footer>
-  );
+    </div>
+   );
 }

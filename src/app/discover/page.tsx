@@ -1,42 +1,59 @@
-'use client';
+"use client";
 
-import { useMemo, useState, useCallback, useEffect, useRef, forwardRef } from 'react';
-import { useRouter } from 'next/navigation';
-import { useFirestore, useCollection, useMemoFirebase, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, orderBy, limit, doc, runTransaction, arrayUnion, arrayRemove } from 'firebase/firestore';
-import { Button } from '@/components/ui/button';
-import { Compass, Music, Search } from 'lucide-react';
-import { UserPost } from '@/components/sousou/user-post';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
-import { AppHeader } from '@/components/sousou/app-header';
-import * as Tone from 'tone';
-import { MuteButton } from '@/components/sousou/mute-button';
-import { Accordion } from '@/components/ui/accordion';
+import { useMemo, useState, useCallback, useRef } from "react";
+import type { ChangeEvent } from "react";
+
+import { useRouter } from "next/navigation";
+import {
+  useFirestore,
+  useCollection,
+  useUser,
+  errorEmitter,
+  FirestorePermissionError,
+} from "@/firebase";
+
+import { AppShell } from "@/components/layout/app-shell";
+import { MuteButton } from "@/components/sousou/mute-button";
+import { UserPost } from "@/components/sousou/user-post";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Accordion } from "@/components/ui/accordion";
+import { useToast } from "@/hooks/use-toast";
+import { Compass, Music, Search } from "lucide-react";
+import {
+  collection,
+  query,
+  orderBy,
+  limit,
+  doc,
+  runTransaction,
+  arrayUnion,
+  arrayRemove,
+  type Transaction,
+} from "firebase/firestore";
 
 const POST_LIMIT = 50;
 
 type PostRef = {
-    stopPlayer: () => void;
+  stopPlayer: () => void;
 };
 
 export default function DiscoverPage() {
   const firestore = useFirestore();
   const { user } = useUser();
+
   const router = useRouter();
   const { toast } = useToast();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [openPostId, setOpenPostId] = useState<string | undefined>(undefined);
   const postRefs = useRef<Record<string, PostRef | null>>({});
-  
-  const postsCollectionRef = useMemoFirebase(() => {
-    return collection(firestore, 'public_posts');
-  }, [firestore]);
-  
-  const postsQuery = useMemoFirebase(() => {
-    if (!postsCollectionRef) return null;
-    return query(postsCollectionRef, orderBy('createdAt', 'desc'), limit(POST_LIMIT));
+
+  const postsCollectionRef = useMemo(() => collection(firestore, "public_posts"), [firestore]);
+
+  const postsQuery = useMemo(() => {
+    return query(postsCollectionRef, orderBy("createdAt", "desc"), limit(POST_LIMIT));
   }, [postsCollectionRef]);
 
   const { data: posts, isLoading: isLoadingPosts } = useCollection(postsQuery);
@@ -45,177 +62,184 @@ export default function DiscoverPage() {
     if (!posts) return [];
     if (!searchTerm) return posts;
 
-    const lowercasedTerm = searchTerm.toLowerCase();
+    const keyword = searchTerm.toLowerCase();
 
-    return posts.filter(post => {
-      // 1. Search in title
-      if (post.title?.toLowerCase().includes(lowercasedTerm)) {
-        return true;
-      }
-      // 2. Search in authorDisplayName
-      if (post.authorDisplayName?.toLowerCase().includes(lowercasedTerm) || post.authorEmail?.toLowerCase().includes(lowercasedTerm)) {
-        return true;
-      }
-      // 3. Search in genre
-      if (post.genre?.toLowerCase().includes(lowercasedTerm)) {
-        return true;
-      }
-      // 4. Search in mood
-      if (post.mood?.toLowerCase().includes(lowercasedTerm)) {
-        return true;
-      }
-      // 5. Search in tags
-      if (post.tags?.some((tag: string) => tag.toLowerCase().includes(lowercasedTerm))) {
-        return true;
-      }
-      // 6. Search in instruments
+    return posts.filter((post) => {
+      if (post.title?.toLowerCase().includes(keyword)) return true;
+      if (post.authorDisplayName?.toLowerCase().includes(keyword)) return true;
+      if (post.authorEmail?.toLowerCase().includes(keyword)) return true;
+      if (post.genre?.toLowerCase().includes(keyword)) return true;
+      if (post.mood?.toLowerCase().includes(keyword)) return true;
+      if (post.tags?.some((tag: string) => tag.toLowerCase().includes(keyword))) return true;
+
       try {
         const scoreParts = JSON.parse(post.score);
-        if (scoreParts.some((part: any) => part.instrument?.toLowerCase().includes(lowercasedTerm))) {
-          return true;
-        }
-      } catch (e) {
-        // Ignore if score is not valid JSON
+        return scoreParts.some((part: any) => part.instrument?.toLowerCase().includes(keyword));
+      } catch (error) {
+        return false;
       }
-
-      return false;
     });
   }, [posts, searchTerm]);
-  
+
   const handleAccordionToggle = (postId: string) => {
-    // If a post was open and it's not the one we are opening now, stop it
     if (openPostId && openPostId !== postId) {
       postRefs.current[openPostId]?.stopPlayer();
     }
-    // Set the new open post, or undefined if it was closed
     setOpenPostId(postId === openPostId ? undefined : postId);
   };
 
-  const handleLikeToggle = useCallback(async (post: any) => {
-    if (!user) {
-        toast({ variant: 'destructive', title: 'ログインが必要です', description: 'いいねをするにはログインしてください。' });
-        router.push('/login');
+  const handleLikeToggle = useCallback(
+    async (post: any) => {
+      if (!user) {
+        toast({ variant: "destructive", title: "ログインが必要です", description: "いいねをするにはログインしてください。" });
+        router.push("/login");
         return;
-    }
+      }
 
-    const publicPostRef = doc(firestore, 'public_posts', post.id);
-    const userPostRef = doc(firestore, `users/${post.userId}/posts`, post.id);
+      const publicPostRef = doc(firestore, "public_posts", post.id);
+      const userPostRef = doc(firestore, `users/${post.userId}/posts`, post.id);
 
-    try {
-        await runTransaction(firestore, async (transaction) => {
-            const publicDoc = await transaction.get(publicPostRef);
-            if (!publicDoc.exists()) {
-                throw "Public document does not exist!";
-            }
+      try {
+        await runTransaction(firestore, async (transaction: Transaction) => {
+          const publicDoc = await transaction.get(publicPostRef);
+          if (!publicDoc.exists()) {
+            throw new Error("Public document does not exist");
+          }
 
-            const data = publicDoc.data();
-            const likedBy = data.likedBy || [];
-            const hasLiked = likedBy.includes(user.uid);
-            
-            const newLikedBy = hasLiked ? arrayRemove(user.uid) : arrayUnion(user.uid);
-            const newLikeCount = likedBy.length + (hasLiked ? -1 : 1);
+          const data = publicDoc.data();
+          const likedBy = data.likedBy || [];
+          const hasLiked = likedBy.includes(user.uid);
 
-            // Update public post
-            transaction.update(publicPostRef, {
-                likedBy: newLikedBy,
-                likeCount: newLikeCount
-            });
+          const newLikedBy = hasLiked ? arrayRemove(user.uid) : arrayUnion(user.uid);
+          const newLikeCount = likedBy.length + (hasLiked ? -1 : 1);
 
-            // Update user's private post as well
-            transaction.update(userPostRef, {
-                likedBy: newLikedBy,
-                likeCount: newLikeCount
-            });
+          transaction.update(publicPostRef, {
+            likedBy: newLikedBy,
+            likeCount: newLikeCount,
+          });
+
+          transaction.update(userPostRef, {
+            likedBy: newLikedBy,
+            likeCount: newLikeCount,
+          });
         });
-    } catch (e: any) {
-        console.error("Like transaction failed: ", e);
+      } catch (error) {
+        console.error("Like transaction failed", error);
         const permissionError = new FirestorePermissionError({
-            path: publicPostRef.path,
-            operation: 'update',
-            requestResourceData: { like: !post.likedBy?.includes(user.uid) }
+          path: publicPostRef.path,
+          operation: "update",
+          requestResourceData: { like: !post.likedBy?.includes(user.uid) },
         });
-        errorEmitter.emit('permission-error', permissionError);
-    }
-  }, [user, firestore, toast, router]);
+        errorEmitter.emit("permission-error", permissionError);
+      }
+    },
+    [user, firestore, toast, router]
+  );
 
+  const totalCount = filteredPosts.length;
+  const isEmpty = !isLoadingPosts && totalCount === 0;
+  const hasQuery = searchTerm.trim().length > 0;
 
   return (
-    <div className="relative flex h-screen w-full flex-col">
-      <MuteButton />
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pb-24 sm:p-8">
-          <header className="text-center">
-             <div className="mb-4 inline-flex items-center justify-center rounded-full bg-primary p-4">
-              <Compass className="h-10 w-10 text-primary-foreground" />
-            </div>
-            <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              発見
-            </h1>
-            <p className="mt-2 text-muted-foreground">
-                他のユーザーが作成した楽曲を聴いてみよう
-            </p>
-          </header>
+    <AppShell>
+      <div className="relative flex min-h-full flex-col pb-24">
+        <MuteButton />
 
-          <Card>
-              <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                      <Music />
-                      みんなの楽曲
-                  </CardTitle>
-                  <div className="relative pt-2">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input 
-                          placeholder="曲名、作成者、タグ、楽器などで検索..."
-                          className="pl-10"
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                      />
-                  </div>
-              </CardHeader>
-              <CardContent>
-                  {isLoadingPosts && (
-                      <div className="flex items-center justify-center py-8">
-                          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-                          <p className="ml-4 text-muted-foreground">楽曲を読み込んでいます...</p>
-                      </div>
-                  )}
-                  {!isLoadingPosts && filteredPosts.length > 0 && (
-                      <Accordion 
-                        type="single" 
-                        collapsible 
-                        className="w-full space-y-4"
-                        value={openPostId}
-                        onValueChange={handleAccordionToggle}
+        <section className="px-4 pt-10 sm:px-6">
+          <div className="flex items-center gap-3 text-white/80">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/30 text-primary">
+              <Compass className="h-6 w-6" />
+            </span>
+            <div className="space-y-1">
+              <p className="text-xs uppercase tracking-[0.4em] text-white/50">Discover</p>
+              <h1 className="font-headline text-3xl font-semibold text-white sm:text-4xl">新しいサウンドを探す</h1>
+            </div>
+          </div>
+          <p className="mt-4 max-w-2xl text-sm text-white/70">
+            ムード・ジャンル・タグで公開トラックを検索。気に入った曲はマイページでコレクションして次のクリエイションに活かしましょう。
+          </p>
+        </section>
+
+        <section className="px-4 pb-32 pt-8 sm:px-6">
+          <Card className="border-white/10 bg-white/5 backdrop-blur">
+            <CardHeader className="flex flex-row items-center justify-between pb-4 text-white">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <Music className="h-5 w-5" />
+                みんなの楽曲
+              </CardTitle>
+              <Badge className="border border-white/10 bg-black/20 text-[11px] uppercase tracking-[0.3em] text-white/70">
+                {totalCount}
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+                <Input
+                  placeholder="タイトル / 作者 / ムード / タグ"
+                  value={searchTerm}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => setSearchTerm(event.target.value)}
+                  className="rounded-full border-white/10 bg-black/30 pl-12 text-sm text-white/90 placeholder:text-white/40"
+                />
+              </div>
+
+              {isLoadingPosts && (
+                <div className="flex items-center justify-center gap-3 rounded-2xl border border-white/10 bg-black/20 py-6 text-sm text-white/70">
+                  <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
+                  楽曲を読み込んでいます...
+                </div>
+              )}
+
+              {!isLoadingPosts && !isEmpty && (
+                <Accordion
+                  type="single"
+                  collapsible
+                  value={openPostId}
+                  onValueChange={handleAccordionToggle}
+                  className="flex flex-col gap-3"
+                >
+                  {filteredPosts.map((post: any) => (
+                    <UserPost
+                      key={post.id}
+                      ref={(node: PostRef | null) => {
+                        postRefs.current[post.id] = node;
+                      }}
+                      post={post}
+                      value={post.id}
+                      showAuthor
+                      onLikeToggle={() => handleLikeToggle(post)}
+                    />
+                  ))}
+                </Accordion>
+              )}
+
+              {!isLoadingPosts && isEmpty && (
+                <div className="rounded-2xl border border-dashed border-white/20 bg-black/20 py-12 text-center text-sm text-white/60">
+                  <p>{hasQuery ? "検索条件に一致する楽曲が見つかりませんでした。" : "まだ公開されている楽曲がありません。"}</p>
+                  <div className="mt-4 flex justify-center gap-3">
+                    {hasQuery ? (
+                      <Button
+                        variant="ghost"
+                        onClick={() => setSearchTerm("")}
+                        className="rounded-full border border-white/20 bg-white/10 px-6 text-white/80"
                       >
-                          {filteredPosts.map((post: any) => (
-                              <UserPost 
-                                  key={post.id} 
-                                  ref={(el) => postRefs.current[post.id] = el}
-                                  post={post}
-                                  value={post.id}
-                                  showAuthor={true}
-                                  onLikeToggle={() => handleLikeToggle(post)}
-                              />
-                          ))}
-                      </Accordion>
-                  )}
-                  {!isLoadingPosts && filteredPosts.length === 0 && (
-                      <div className="text-center text-muted-foreground py-8">
-                          <p>{searchTerm ? '検索条件に一致する楽曲が見つかりませんでした。' : 'まだ公開されている楽曲がありません。'}</p>
-                          {searchTerm ? (
-                              <Button variant="link" onClick={() => setSearchTerm('')}>検索をクリア</Button>
-                          ) : (
-                              <Button variant="link" onClick={() => router.push('/generate')}>最初の楽曲を作成しにいく</Button>
-                          )}
-                      </div>
-                  )}
-              </CardContent>
+                        フィルターをリセット
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        onClick={() => router.push("/craft")}
+                        className="rounded-full border border-white/20 bg-white/10 px-6 text-white/80"
+                      >
+                        最初の楽曲を作成する
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </CardContent>
           </Card>
-        </div>
-      </main>
-      <AppHeader />
-    </div>
+        </section>
+      </div>
+    </AppShell>
   );
 }
-
-    
