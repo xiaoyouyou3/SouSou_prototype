@@ -30,6 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/firebase';
 import { initiateEmailSignIn, initiateEmailSignUp } from '@/firebase/non-blocking-login';
 import { Eye, EyeOff, Lock, Mail, Music, ShieldAlert } from 'lucide-react';
+import Image from 'next/image';
 
 const passwordRegex = /^[0-9A-Za-z@*\-+!?#$%&\uFFE5]+$/;
 
@@ -161,17 +162,21 @@ export default function LoginPage() {
     <AppShell showBottomNav={false} className="flex items-center justify-center">
       <div className="relative w-full max-w-md space-y-10">
         <header className="space-y-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/30 text-primary shadow-glow">
-            <Music className="h-7 w-7" />
+          <div className="mx-auto h-20 w-20">
+            <Image
+              src="/logo_new.png"
+              alt="SouSou ロゴ"
+              width={80}
+              height={80}
+              className="h-20 w-20 object-contain"
+              priority
+            />
           </div>
           <div className="space-y-1">
-            <p className="text-sm uppercase tracking-[0.4em] text-white/60">SouSou</p>
-            <h1 className="font-headline text-3xl font-semibold text-white sm:text-4xl">
-              音楽で共感するコミュニティへ
-            </h1>
-            <p className="text-sm text-white/70">
-              アカウントにサインインして、感情でつながるミュージックフィードを体験しましょう。
-            </p>
+            <p className="text-sm uppercase tracking-[0.4em] text-white/60">音でつながるSNS</p>
+            <h1 className="whitespace-nowrap font-headline text-3xl font-semibold text-white sm:text-4xl">
+               SouSou
+             </h1>
           </div>
         </header>
 
@@ -393,7 +398,7 @@ export default function LoginPage() {
         </Card>
 
         <footer className="text-center text-[11px] text-white/50">
-          このサービスは Firebase 認証を利用しています。入力された情報は安全に取り扱われます。
+          このサービスは Firebase 認証を利用しています。<br/>入力された情報は安全に取り扱われます。
         </footer>
       </div>
     </AppShell>

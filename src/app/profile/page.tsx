@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import * as Tone from 'tone';
 import {
@@ -36,9 +36,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { ProfileEditor } from '@/components/sousou/profile-editor';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { UserPost } from '@/components/sousou/user-post';
 import { Switch } from '@/components/ui/switch';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
+import MusicPlayer from '@/components/sousou/music-player';
 
 import {
   useUser,
@@ -50,11 +49,10 @@ import {
   useAuth,
 } from '@/firebase';
 
-type PreferenceTab = 'library' | 'settings' | 'activity';
+type PreferenceTab = 'library' | 'settings';
 
 const PRIMARY_PREFS: { key: PreferenceTab; label: string; icon: LucideIcon }[] = [
   { key: 'library', label: 'ライブラリ', icon: Music4 },
-  { key: 'activity', label: 'アクティビティ', icon: History },
   { key: 'settings', label: '設定', icon: SlidersHorizontal },
 ];
 
@@ -65,11 +63,11 @@ export default function ProfilePage() {
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<PreferenceTab>('library');
-  const [openPostId, setOpenPostId] = useState<string | undefined>();
   const [isDarkTheme, setIsDarkTheme] = useState(true);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const [isPublicDefault, setIsPublicDefault] = useState(true);
-  const postRefs = useRef<Record<string, { stopPlayer: () => void } | null>>({});
+  const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -82,7 +80,15 @@ export default function ProfilePage() {
     const storedAutoPlay = localStorage.getItem('sousou-pref-auto');
     const storedPublic = localStorage.getItem('sousou-pref-public');
 
-    if (storedDark !== null) setIsDarkTheme(JSON.parse(storedDark));
+    if (storedDark !== null) {
+      const isDark = JSON.parse(storedDark);
+      setIsDarkTheme(isDark);
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
     if (storedAutoPlay !== null) setIsAutoPlay(JSON.parse(storedAutoPlay));
     if (storedPublic !== null) setIsPublicDefault(JSON.parse(storedPublic));
   }, []);
@@ -101,13 +107,16 @@ export default function ProfilePage() {
   const safePosts = useMemo(() => posts ?? [], [posts]);
   const hasPosts = safePosts.length > 0;
   const isEmpty = !isLoadingPosts && !hasPosts;
-
-  useEffect(() => {
-    if (openPostId && !safePosts.some((post: any) => post.id === openPostId)) {
-      postRefs.current[openPostId]?.stopPlayer?.();
-      setOpenPostId(undefined);
+  const currentPost = selectedPostIndex !== null ? safePosts[selectedPostIndex] : null;
+  const currentParts = useMemo(() => {
+    if (!currentPost) return null;
+    try {
+      return JSON.parse(currentPost.score);
+    } catch (error) {
+      console.error('Failed to parse score:', error);
+      return null;
     }
-  }, [openPostId, safePosts]);
+  }, [currentPost]);
 
   const handleLogout = useCallback(async () => {
     try {
@@ -278,6 +287,11 @@ export default function ProfilePage() {
       case 'dark':
         setIsDarkTheme(value);
         localStorage.setItem('sousou-theme-dark', JSON.stringify(value));
+        if (value) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
         break;
       case 'auto':
         setIsAutoPlay(value);
@@ -306,27 +320,8 @@ export default function ProfilePage() {
   const getDisplayName = () => {
     if (safeUser.displayName) return safeUser.displayName;
     if (safeUser.email) return safeUser.email.split('@')[0];
-    return '匿名ユーザー';
+    return 'Anonymous User';
   };
-
-  const handleAccordionChange = useCallback(
-    (value: string) => {
-      if (openPostId && openPostId !== value) {
-        postRefs.current[openPostId]?.stopPlayer?.();
-      }
-
-      if (!value) {
-        if (openPostId) {
-          postRefs.current[openPostId]?.stopPlayer?.();
-        }
-        setOpenPostId(undefined);
-        return;
-      }
-
-      setOpenPostId(value);
-    },
-    [openPostId]
-  );
 
   const settingsContent = (
     <motion.div
@@ -337,6 +332,29 @@ export default function ProfilePage() {
       transition={{ duration: 0.3 }}
       className="space-y-6"
     >
+      <Card className="border-white/10 bg-white/5 p-5 backdrop-blur">
+        <CardContent className="space-y-4 p-0">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-white/90">プロフィール</p>
+            <p className="text-xs text-white/60">表示名・画像・パスワードをアップデートします。</p>
+          </div>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="w-full justify-between rounded-2xl bg-white/90 text-black">
+                プロフィールを編集
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[430px]">
+              <DialogHeader>
+                <DialogTitle>プロフィール設定</DialogTitle>
+              </DialogHeader>
+              <ProfileEditor />
+            </DialogContent>
+          </Dialog>
+        </CardContent>
+      </Card>
+
       <Card className="border-white/10 bg-white/5 p-5 backdrop-blur">
         <CardContent className="space-y-4 p-0">
           <div className="flex items-center justify-between">
@@ -369,92 +387,114 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      <Card className="border-white/10 bg-white/5 p-5 backdrop-blur">
-        <CardContent className="space-y-4 p-0">
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-white/90">プロフィール</p>
-            <p className="text-xs text-white/60">表示名・画像・パスワードをアップデートします。</p>
-          </div>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button className="w-full justify-between rounded-2xl bg-white/90 text-black">
-                プロフィールを編集
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[430px]">
-              <DialogHeader>
-                <DialogTitle>プロフィール設定</DialogTitle>
-              </DialogHeader>
-              <ProfileEditor />
-            </DialogContent>
-          </Dialog>
-        </CardContent>
-      </Card>
-
-      <Card className="border-white/10 bg-white/5 p-5 backdrop-blur">
-        <CardContent className="flex flex-col gap-3 p-0">
-          <p className="text-sm font-medium text-white/90">アカウント</p>
-          <Button
-            variant="ghost"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white/80 hover:bg-black/30"
-          >
-            <span className="flex items-center gap-2">
-              <LogOut className="h-4 w-4" />
-              ログアウト
-            </span>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </CardContent>
-      </Card>
+      <Button
+        variant="ghost"
+        onClick={handleLogout}
+        className="w-full justify-center rounded-full text-sm font-semibold text-red-400 hover:bg-transparent hover:text-red-300"
+      >
+        ログアウト
+      </Button>
     </motion.div>
   );
 
-  const libraryContent = (
-    <div className="space-y-4">
-      {isLoadingPosts && (
-        <div className="flex items-center justify-center rounded-3xl border border-white/10 bg-black/20 py-10 text-white/70">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-          <span className="ml-4 text-sm">楽曲を読み込んでいます...</span>
-        </div>
-      )}
+  const openModal = useCallback(
+    (index: number) => {
+      setSelectedPostIndex(index);
+      setIsModalOpen(true);
+    },
+    []
+  );
 
+  const closeModal = useCallback(() => {
+    setIsModalOpen(false);
+    setSelectedPostIndex(null);
+  }, []);
+
+  const handleNextInModal = useCallback(() => {
+    if (selectedPostIndex === null) return;
+    const nextIndex = (selectedPostIndex + 1) % safePosts.length;
+    setSelectedPostIndex(nextIndex);
+  }, [safePosts.length, selectedPostIndex]);
+
+  const handlePrevInModal = useCallback(() => {
+    if (selectedPostIndex === null) return;
+    const prevIndex = (selectedPostIndex - 1 + safePosts.length) % safePosts.length;
+    setSelectedPostIndex(prevIndex);
+  }, [safePosts.length, selectedPostIndex]);
+
+  const libraryContent = (
+    <div className="space-y-6">
       {hasPosts && (
-        <Accordion
-          type="single"
-          collapsible
-          value={openPostId}
-          onValueChange={handleAccordionChange}
-          className="space-y-3"
-        >
-          {safePosts.map((post: any) => (
-            <AccordionItem key={post.id} value={post.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 backdrop-blur">
-              <AccordionTrigger className="px-4 py-3 text-left text-base font-medium text-white/90">
-                <div className="flex w-full flex-col gap-1 text-left">
-                  <span>{post.title || '無題のトラック'}</span>
-                  <span className="text-xs text-white/60">
-                    {post.createdAt?.toDate ? new Date(post.createdAt.toDate()).toLocaleString() : '日時未設定'}
-                  </span>
+        <>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {safePosts.map((post: any, index: number) => (
+              <button
+                key={post.id}
+                onClick={() => openModal(index)}
+                className="group relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-white/5 text-left shadow-glow transition hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-black/10 to-black/50 opacity-80 group-hover:opacity-100" />
+                <div className="absolute inset-0 flex items-end p-3">
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-white line-clamp-3">
+                      {post.title || '無題のトラック'}
+                    </p>
+                  </div>
                 </div>
-              </AccordionTrigger>
-              <AccordionContent className="px-2 pb-2">
-                <UserPost
-                  ref={(node) => {
-                    postRefs.current[post.id] = node;
-                  }}
-                  post={post}
-                  value={post.id}
-                  onDelete={deletePost}
-                  onCombine={mergePosts}
-                  onLikeToggle={toggleLike}
-                  isCombineActionAvailable={safePosts.length > 1}
-                  otherPosts={safePosts.filter((other: any) => other.id !== post.id)}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+              </button>
+            ))}
+          </div>
+
+          <Dialog open={isModalOpen} onOpenChange={(open) => (open ? setIsModalOpen(true) : closeModal())}>
+            <DialogContent className="w-full max-w-4xl border-white/10 bg-background/90 p-0 text-white shadow-2xl backdrop-blur">
+              {currentPost && (
+                <div className="flex flex-col gap-4 p-4 sm:p-6">
+                  <DialogHeader className="sr-only">
+                    <DialogTitle>保存した楽曲</DialogTitle>
+                  </DialogHeader>
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <p className="text-xs uppercase tracking-[0.3em] text-white/60">My Track</p>
+                      <h2 className="text-xl font-headline text-white sm:text-2xl">
+                        {currentPost.title || '無題のトラック'}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handlePrevInModal}
+                        className="h-10 w-10 rounded-full border border-white/10 text-white/80"
+                        disabled={safePosts.length <= 1}
+                      >
+                        ←
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handleNextInModal}
+                        className="h-10 w-10 rounded-full border border-white/10 text-white/80"
+                        disabled={safePosts.length <= 1}
+                      >
+                        →
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                    {currentParts ? (
+                      <MusicPlayer title={currentPost.title} parts={currentParts} mood={currentPost.mood} />
+                    ) : (
+                      <div className="flex h-32 items-center justify-center text-sm text-white/70">
+                        楽譜データの読み込みに失敗しました。
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
+        </>
       )}
 
       {isEmpty && (

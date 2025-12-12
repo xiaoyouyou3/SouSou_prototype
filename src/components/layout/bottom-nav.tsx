@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Wand2, UserRound, type LucideIcon } from "lucide-react";
+import { Home, Music, UserRound, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -13,7 +13,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "ホーム", icon: Home },
-  { href: "/craft", label: "Craft", icon: Wand2 },
+  { href: '/craft', label: 'Vibes', icon: Music },
   { href: "/profile", label: "マイページ", icon: UserRound },
 ];
 

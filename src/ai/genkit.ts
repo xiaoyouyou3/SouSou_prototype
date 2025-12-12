@@ -6,7 +6,7 @@ export const ai = genkit({
   plugins: [
     googleAI(),
     groq({
-      apiKey: process.env.GROQ_API_KEY,
+      apiKey: process.env.GPT_API_KEY,
     }),
   ],
   model: 'googleai/gemini-2.5-flash',

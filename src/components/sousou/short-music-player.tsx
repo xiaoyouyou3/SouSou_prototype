@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
-import { Play, Pause, Music, User as UserIcon, Tag, Heart, Volume2, VolumeX, SkipForward, SkipBack, RefreshCcw } from 'lucide-react';
+import { Play, Pause, Music, User as UserIcon, Tag, Heart, SkipForward, SkipBack, RefreshCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '../ui/progress';
@@ -16,13 +16,28 @@ interface ShortMusicPlayerProps {
   isPlaying: boolean;
   onPrev: () => void;
   onNext: () => void;
-  isMuted: boolean;
-  onMuteToggle: () => void;
   isLooping: boolean;
   onLoopToggle: () => void;
   isFirst: boolean;
   isLast: boolean;
 }
+
+const moodLabelMap: Record<string, string> = {
+  joy: '喜び',
+  anger: '怒り',
+  sadness: '悲しみ',
+  surprise: '驚き',
+  fear: '恐れ',
+  disgust: '嫌悪',
+  love: '愛情',
+};
+
+const genreLabelMap: Record<string, string> = {
+  classical: 'クラシック',
+  jazz: 'ジャズ',
+  pops: 'ポップス',
+  omakase: 'おまかせ',
+};
 
 const getMoodColors = (mood?: string) => {
     switch (mood) {
@@ -44,7 +59,7 @@ const formatTime = (seconds: number) => {
   return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
 };
 
-export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onMuteToggle, isLooping, onLoopToggle, isFirst, isLast }: ShortMusicPlayerProps) {
+export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isLooping, onLoopToggle, isFirst, isLast }: ShortMusicPlayerProps) {
   const { user } = useUser();
   const firestore = useFirestore();
 
@@ -214,10 +229,6 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
     };
   }, [isPlaying, parts, cleanup, onNext, isLast, updateProgress, post.tempo, totalDuration, isLooping]);
 
-  useEffect(() => {
-    Tone.getDestination().mute = isMuted;
-  }, [isMuted]);
-
   const handleLikeToggle = async () => {
     if (!user || isLikeProcessing) return;
 
@@ -261,13 +272,6 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
   
   return (
     <div className={cn("relative flex h-full w-full flex-col overflow-hidden text-white", getMoodColors(post.mood))}>
-       {/* Top Controls - Fixed */}
-       <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-end p-3 sm:p-4">
-           <Button variant="ghost" size="icon" onClick={onMuteToggle} className="rounded-full bg-black/20 text-white/90 hover:bg-white/10 hover:text-white">
-               {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
-           </Button>
-       </div>
-
        {/* Main Content Area */}
        <main className="relative z-10 flex flex-1 flex-col justify-end p-4 pb-28 sm:p-6 sm:pb-36">
            {/* Song Info - Bottom Overlay */}
@@ -287,10 +291,10 @@ export function ShortMusicPlayer({ post, isPlaying, onPrev, onNext, isMuted, onM
                {/* Metadata - Mood, Genre, Tags */}
                <div className="flex flex-wrap items-center gap-2">
                    <Badge variant="secondary" className="border border-white/10 bg-white/10 text-[11px] uppercase tracking-widest text-white/80">
-                       {post.mood}
+                       {moodLabelMap[post.mood]?.toUpperCase() ?? post.mood}
                    </Badge>
                    <Badge variant="secondary" className="border border-white/10 bg-white/10 text-[11px] uppercase tracking-widest text-white/80">
-                       {post.genre}
+                       {genreLabelMap[post.genre]?.toUpperCase() ?? post.genre}
                    </Badge>
                    {post.tags?.slice(0, 2).map((tag: string) => (
                        <Badge key={tag} variant="outline" className="border-white/40 text-[11px] uppercase tracking-widest text-white/80">

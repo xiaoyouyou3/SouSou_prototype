@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AppHeader } from '@/components/sousou/app-header';
-import { MuteButton } from '@/components/sousou/mute-button';
+import { chooseGenreFromFeeling } from '@/ai/flows/choose-genre-from-feeling';
 
 export default function GeneratePage() {
   const [isPending, startTransition] = useTransition();
@@ -35,15 +35,28 @@ export default function GeneratePage() {
   const handleFormSubmit = (values: FormValues) => {
     setMusicOutput(undefined);
     setError(undefined);
-    setFormValues(values);
 
     startTransition(async () => {
       try {
         const [minDurationStr, maxDurationStr] = values.duration!.split('-');
         const targetDuration = (parseInt(minDurationStr, 10) + parseInt(maxDurationStr, 10)) / 2;
 
+        let resolvedGenre = values.genre;
+        if (values.genre === 'omakase') {
+          try {
+            const { genre } = await chooseGenreFromFeeling({ mood: values.mood, feeling: values.feeling });
+            resolvedGenre = genre;
+          } catch (genreError) {
+            console.warn('ジャンル自動選択に失敗したため、ポップスを使用します', genreError);
+            resolvedGenre = 'pops';
+          }
+        }
+
+        const resolvedValues = { ...values, genre: resolvedGenre };
+        setFormValues(resolvedValues);
+
         const result = await generateEmopiaStyleMusic({
-          ...values,
+          ...resolvedValues,
           duration: String(targetDuration),
         });
 
@@ -142,7 +155,6 @@ export default function GeneratePage() {
 
   return (
     <div className="relative flex h-screen w-full flex-col bg-background">
-      <MuteButton />
       <main className="flex-1 overflow-y-auto">
         <div className="w-full space-y-4 sm:space-y-8 p-3 sm:p-4 pb-24 sm:pb-32">
             <div className="text-center pt-2 sm:pt-4">

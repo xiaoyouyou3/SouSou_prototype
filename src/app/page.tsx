@@ -9,9 +9,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AppShell } from '@/components/layout/app-shell';
 import { ShortMusicPlayer } from '@/components/sousou/short-music-player';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, limit, orderBy, query } from 'firebase/firestore';
+import { Search } from 'lucide-react';
 
 const POST_LIMIT = 50;
 
@@ -22,7 +22,6 @@ export default function FeedPage() {
 
   const [posts, setPosts] = useState<any[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
   const [isLooping, setIsLooping] = useState(false);
 
   const gestureRef = useRef<HTMLDivElement | null>(null);
@@ -36,21 +35,11 @@ export default function FeedPage() {
 
   useEffect(() => {
     try {
-      const savedMuteState = localStorage.getItem('sousou-isMuted');
       const savedLoopState = localStorage.getItem('sousou-isLooping');
-      if (savedMuteState !== null) setIsMuted(JSON.parse(savedMuteState));
       if (savedLoopState !== null) setIsLooping(JSON.parse(savedLoopState));
     } catch (error) {
       console.error('Failed to restore playback preferences', error);
     }
-  }, []);
-
-  const toggleMute = useCallback(() => {
-    setIsMuted((prev) => {
-      const next = !prev;
-      localStorage.setItem('sousou-isMuted', JSON.stringify(next));
-      return next;
-    });
   }, []);
 
   const toggleLoop = useCallback(() => {
@@ -94,10 +83,6 @@ export default function FeedPage() {
     setPosts(shortPosts);
     setActiveIndex((prev) => Math.min(prev, Math.max(shortPosts.length - 1, 0)));
   }, [fetchedPosts, calculateDuration]);
-
-  useEffect(() => {
-    Tone.getDestination().mute = isMuted;
-  }, [isMuted]);
 
   const handleNext = useCallback(() => {
     setActiveIndex((prev) => Math.min(prev + 1, posts.length - 1));
@@ -170,79 +155,67 @@ export default function FeedPage() {
 
   return (
     <AppShell>
-      <div ref={gestureRef} className="relative flex h-full flex-1 flex-col">
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-between px-4 pt-6 sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="rounded-full border border-white/10 bg-black/30 px-4 py-2 text-[11px] uppercase tracking-[0.3em] text-white/70 backdrop-blur"
-          >
-            感情に合わせたサウンドを探索
-          </motion.div>
-          <div className="pointer-events-auto hidden sm:flex items-center gap-2">
-            <Badge className="border border-white/20 bg-white/10 text-[11px] uppercase tracking-widest text-white/80">
-              {activeIndex + 1}/{posts.length || 1}
-            </Badge>
+      <div ref={gestureRef} className="flex h-full flex-1 flex-col">
+        <header className="z-20 flex items-center justify-between px-4 pt-6 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => router.push('/discover')}
+              className="h-10 w-10 rounded-full border border-white/10 bg-black/30 text-white/80 hover:bg-black/40"
+            >
+              <Search className="h-5 w-5" />
+              <span className="sr-only">検索</span>
+            </Button>
           </div>
         </header>
 
-        <main className="flex h-full flex-1">
-          <AnimatePresence mode="wait">
-            {currentPost ? (
-              <motion.div
-                key={currentPost.id}
-                className="flex h-full w-full"
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -40 }}
-                transition={{ duration: 0.4, ease: 'easeOut' }}
-              >
-                <ShortMusicPlayer
-                  post={currentPost}
-                  isPlaying={true}
-                  onPrev={handlePrev}
-                  onNext={handleNext}
-                  isMuted={isMuted}
-                  onMuteToggle={toggleMute}
-                  isLooping={isLooping}
-                  onLoopToggle={toggleLoop}
-                  isFirst={isFirst}
-                  isLast={isLast}
-                />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="empty-state"
-                className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
-              >
-                <div className="text-5xl">🎵</div>
-                <div className="space-y-2">
-                  <h2 className="font-headline text-2xl text-white">まだフィードがありません</h2>
-                  <p className="text-sm text-white/70">
-                    あなたの感情から楽曲を作成し、公開してみましょう。
-                  </p>
-                </div>
-                <Button onClick={() => router.push('/craft')} className="rounded-full bg-white px-6 text-black">
-                  曲を作成する
-                </Button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </main>
-
-        <footer className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.25 }}
-            className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/10 bg-black/30 px-4 py-2 text-xs text-white/70 backdrop-blur"
-          >
-          </motion.div>
-        </footer>
+        <section className="mt-6 flex-1 px-4 pb-24 sm:px-6">
+          <div className="relative flex h-full flex-1 flex-col overflow-hidden rounded-3xl border border-white/10 bg-black/20 backdrop-blur">
+            <AnimatePresence mode="wait">
+              {currentPost ? (
+                <motion.div
+                  key={currentPost.id}
+                  className="flex h-full w-full"
+                  initial={{ opacity: 0, y: 40 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -40 }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                >
+                  <ShortMusicPlayer
+                    post={currentPost}
+                    isPlaying={true}
+                    onPrev={handlePrev}
+                    onNext={handleNext}
+                    isLooping={isLooping}
+                    onLoopToggle={toggleLoop}
+                    isFirst={isFirst}
+                    isLast={isLast}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="empty-state"
+                  className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <div className="text-5xl">🎵</div>
+                  <div className="space-y-2">
+                    <h2 className="font-headline text-2xl text-white">まだフィードがありません</h2>
+                    <p className="text-sm text-white/70">
+                      あなたの感情から楽曲を作成し、公開してみましょう。
+                    </p>
+                  </div>
+                  <Button onClick={() => router.push('/craft')} className="rounded-full bg-white px-6 text-black">
+                    曲を作成する
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </section>
       </div>
     </AppShell>
   );

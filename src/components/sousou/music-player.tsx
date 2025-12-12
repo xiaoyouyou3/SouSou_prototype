@@ -279,22 +279,9 @@ const MusicPlayer = forwardRef<{ stop: () => void }, MusicPlayerProps>(({ title,
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="w-full overflow-x-auto rounded-lg border bg-background/50 p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <Music2 className="h-10 w-10 text-primary" />
-              <div className="flex flex-col">
-                <span className="text-muted-foreground">楽器構成:</span>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {instrumentNames.map(name => (
-                    <Badge key={name} variant="secondary">{name}</Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
-             <div className="flex items-center gap-2 text-muted-foreground">
-                <Timer className="h-5 w-5" />
-                <span className="font-mono text-sm">{formatTime(totalDuration)}</span>
-            </div>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Timer className="h-5 w-5" />
+            <span className="font-mono text-sm">{formatTime(totalDuration)}</span>
           </div>
         </div>
 

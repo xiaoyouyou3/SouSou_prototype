@@ -1,24 +1,22 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Smile,
+  Flame,
   Frown,
-  Zap,
-  Heart,
-  Guitar,
-  Piano,
   Sparkles,
+  AlertTriangle,
+  Skull,
+  Heart,
+  Piano,
+  Guitar,
   HelpCircle,
   Clock3,
   Clock,
   User,
   Users,
   Users2,
-  Angry,
-  CircleAlert,
-  Annoyed,
-  Worm,
   BrainCircuit,
-  Bot
+  Bot,
 } from 'lucide-react';
 
 export type Option = {
@@ -28,25 +26,25 @@ export type Option = {
 };
 
 export const moods: Option[] = [
-  { value: 'happy', label: '喜び', Icon: Smile },
-  { value: 'sad', label: '悲しみ', Icon: Frown },
-  { value: 'anger', label: '怒り', Icon: Angry },
-  { value: 'surprise', label: '驚き', Icon: CircleAlert },
-  { value: 'fear', label: '恐れ', Icon: Zap },
-  { value: 'disgust', label: '嫌悪', Icon: Worm },
+  { value: 'joy', label: '喜び', Icon: Smile },
+  { value: 'anger', label: '怒り', Icon: Flame },
+  { value: 'sadness', label: '悲しみ', Icon: Frown },
+  { value: 'surprise', label: '驚き', Icon: Sparkles },
+  { value: 'fear', label: '恐れ', Icon: AlertTriangle },
+  { value: 'disgust', label: '嫌悪', Icon: Skull },
   { value: 'love', label: '愛情', Icon: Heart },
 ];
 
 export const genres: Option[] = [
-  { value: 'clasic', label: 'クラシック', Icon: Piano },
-  { value: 'pop', label: 'ポップス', Icon: Sparkles },
+  { value: 'classical', label: 'クラシック', Icon: Piano },
   { value: 'jazz', label: 'ジャズ', Icon: Guitar },
+  { value: 'pops', label: 'ポップス', Icon: Sparkles },
   { value: 'omakase', label: 'おまかせ', Icon: HelpCircle },
 ];
 
 export const durations: Option[] = [
-    { value: '25-35', label: '短め', Icon: Clock3 },
-    { value: '80-100', label: '長め', Icon: Clock },
+  { value: '25-35', label: '短め', Icon: Clock3 },
+  { value: '80-100', label: '長め', Icon: Clock },
 ];
 
 export const generatorTypes: Option[] = [

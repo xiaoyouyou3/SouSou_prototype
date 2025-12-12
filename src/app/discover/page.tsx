@@ -143,7 +143,6 @@ export default function DiscoverPage() {
   return (
     <AppShell>
       <div className="relative flex min-h-full flex-col pb-24">
-        <MuteButton />
 
         <section className="px-4 pt-10 sm:px-6">
           <div className="flex items-center gap-3 text-white/80">

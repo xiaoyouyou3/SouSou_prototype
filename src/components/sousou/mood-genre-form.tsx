@@ -45,9 +45,9 @@ export type GenerateSheetMusicOutput = {
 
 
 const FormSchema = z.object({
-  mood: z.string({ required_error: '気分を選択してください。' }),
+  mood: z.string({ required_error: '感情を選択してください。' }),
   genre: z.string({ required_error: 'ジャンルを選択してください。' }),
-  duration: z.string({ required_error: '再生時間を選択してください。'}),
+  duration: z.string({ required_error: '再生時間を選択してください。' }),
   instrumentCount: z.string().default('1'),
   feeling: z.string().min(1, { message: '今の気持ちを入力してください。' }),
   generatorType: z.string().default('emopia-lakh'),
@@ -68,7 +68,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
   const form = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      mood: 'happy',
+      mood: 'joy',
       genre: 'omakase',
       duration: '25-35',
       instrumentCount: '1',
@@ -79,8 +79,6 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
     mode: 'onChange',
   });
 
-  const watchedMood = form.watch('mood');
-  const watchedGenre = form.watch('genre');
   const watchedFeeling = form.watch('feeling');
   const { isValid } = form.formState;
 
@@ -115,7 +113,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
   return (
     <Card className="w-full shadow-lg">
       <CardHeader>
-        <CardTitle className="text-2xl font-headline">曲を作成</CardTitle>
+        <CardTitle className="text-2xl font-headline">感情からVibesをつくる</CardTitle>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -126,11 +124,11 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 name="mood"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>気分</FormLabel>
+                    <FormLabel>感情</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="どんな気分ですか？" />
+                          <SelectValue placeholder="どんな感情ですか？" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -180,11 +178,11 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>曲の長さ</FormLabel>
+                    <FormLabel>再生時間</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="曲の長さを選択" />
+                          <SelectValue placeholder="再生時間を選択" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -236,7 +234,7 @@ export function MoodGenreForm({ defaultValues, isGenerating, onSubmit }: MoodGen
             />
             <Button type="submit" disabled={isGenerating || isGeneratingFeeling || !isValid} className="w-full">
               <WandSparkles className="mr-2 h-4 w-4" />
-              {isGenerating ? '作曲中...' : '作曲する'}
+              {isGenerating ? '生成中...' : '生成する'}
             </Button>
           </form>
         </Form>
